@@ -1,0 +1,119 @@
+# 2027 Masterplan JSON schema
+
+The app stores one plan in the browser (`localStorage` key `masterplan-2027-v1`). Import accepts two shapes:
+
+1. **Legacy inventory** — the shape used by a yearly life-plan export (departments, habits, vision, and related lists).
+2. **Masterplan export** — a superset with `schemaVersion: 1` plus the live tracker fields the app writes.
+
+No account or server is involved. Export downloads the current plan as JSON. Import replaces the plan in this browser.
+
+The public template never ships a private inventory. A generic sample persona is used for Quick start.
+
+## Year handling
+
+- New plans and Quick start open on **2027**.
+- A legacy inventory import also opens on **2027**, even if the file describes an earlier plan year. The year is editable in Settings.
+- A Masterplan export (`schemaVersion: 1`) keeps the `planYear` stored in the file.
+
+## Money
+
+The app never displays currency amounts. Imported text is shown with currency figures redacted.
+
+## Legacy inventory (accepted)
+
+```json
+{
+  "title": "string",
+  "owner": "string",
+  "source": {
+    "planYear": 2026,
+    "requestedYear": 2027
+  },
+  "wordOfTheYear": {
+    "word": "string",
+    "year": 2026,
+    "principles": ["string"],
+    "theme": "string"
+  },
+  "misogi": {
+    "title": "string",
+    "description": "string"
+  },
+  "quarterlyWinningHabits": {
+    "targetCount": 4,
+    "items": ["string"]
+  },
+  "departments": [
+    {
+      "id": "spiritual | mental | physical | emotional | business | impact",
+      "name": "string",
+      "goals": ["string"]
+    }
+  ],
+  "yearlyGoals": [{ "title": "string", "department": "spiritual" }],
+  "quarterlyGoals": [{ "quarter": "Q1", "title": "string", "type": "string" }],
+  "monthlyGoals": ["string"],
+  "weeklyGoals": ["string"],
+  "dailyNonNegotiables": ["string"],
+  "habits": [
+    {
+      "name": "string",
+      "shortName": "string",
+      "frequency": "daily | weekly | null",
+      "targetConsistencyPercent": 90
+    }
+  ],
+  "boundaries": ["string"],
+  "identityAndAffirmations": ["string"],
+  "vision": {
+    "lifeGoals": ["string"],
+    "fiveYear": ["string"],
+    "tenYear": ["string"],
+    "visionBoard": ["string"]
+  },
+  "adventures": {
+    "goal": "string",
+    "past": ["string"]
+  },
+  "accountability": {
+    "groups": [{ "name": "string", "description": "string" }],
+    "focusAreas": ["string"]
+  },
+  "previousWins": {
+    "year": 2025,
+    "items": ["string"]
+  }
+}
+```
+
+Department ids are stable English keys. Display names are translated in the UI. `business/money` is read as `business`.
+
+Goal lists may be strings or objects with `title`. Habit `frequency: null` becomes `flexible`.
+
+If the file has no habit history, the app seeds the last 14 days so charts are not empty. Settings can reset that seeded history.
+
+## Masterplan export (superset)
+
+Everything above, plus:
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `schemaVersion` | `1` | Marks an app export |
+| `planYear` | number | Editable plan year, default 2027 |
+| `language` | `"en"` \| `"es"` | UI language |
+| `persona` | `"sample"` \| `"custom"` \| `"imported"` | Sample plans can switch language |
+| `feelings` | string[] | Words for the year wheel |
+| `visionImages` | `{ id, board, src, caption }[]` | `src` is an https URL or a local `data:image` URL |
+| `habitLog` | `{ [date]: { [habitId]: boolean } }` | Dates are `YYYY-MM-DD` |
+| `planLog` | `{ [date]: { [itemId]: boolean } }` | Daily non-negotiable checks |
+| `checkIns` | `{ [date]: { energy, mood, note } }` | Energy is 1–10 |
+| `journal` | `{ id, date, title, body }[]` | Dated entries |
+| `historySeeded` | boolean | True when the 14-day chart history was generated |
+| goals | `{ id, title, department?, done }` | Export form of goal lists |
+| habits | includes `id` and `department` | Department drives the radar chart |
+
+## Claude ritual
+
+Onboarding can open Claude with a guided goal-setting prompt. Ask Claude to return JSON in the export shape, then paste it into Import JSON.
+
+The monthly routine button opens Claude with the current goals, habits, and recent completion stats.
