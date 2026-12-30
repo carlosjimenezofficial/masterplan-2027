@@ -369,7 +369,7 @@ export function downloadJson(state: PlannerState): void {
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
-  a.download = `inventory-of-your-life-${state.planYear}.json`
+  a.download = 'my-inventory-of-your-life.json'
   a.click()
   URL.revokeObjectURL(url)
 }

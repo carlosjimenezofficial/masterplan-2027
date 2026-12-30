@@ -4,8 +4,24 @@ import { claudeUrl, monthlyReviewPrompt } from './claude'
 import { firstName, formatLongDate, greetingPeriod, isoDate, monthMatrix, uid, weekdayShort, weeksOfYear } from './dates'
 import { t } from './i18n'
 import { downloadJson, normalizeImport } from './importExport'
+import { decodeImportPayload, finishImportPayload, takeImportPayload } from './linkImport'
+import { parsePlanText } from './parsePlan'
+import { PlanLoad } from './PlanLoad'
 import { FinancesView } from './FinancesView'
 import { CardTitle, InfoTip } from './InfoTip'
+import { EditButton } from './EditUi'
+import {
+  DeptGoalsEditor,
+  GoalListEditor,
+  HabitsEditorModal,
+  JournalEntryEditor,
+  NameEditor,
+  QuarterlyEditor,
+  StringListEditor,
+  VisionTextEditor,
+  WheelEditor,
+  WordMisogiEditor,
+} from './PlanEditors'
 import { Intro } from './Intro'
 import { Onboarding } from './Onboarding'
 import { displayText, safeImageSrc } from './privacy'
@@ -52,19 +68,54 @@ export default function App() {
   const [timer, setTimer] = useState(25 * 60)
   const [running, setRunning] = useState(false)
   const [activeFeelings, setActiveFeelings] = useState<string[]>([])
+  const [editingPlan, setEditingPlan] = useState(false)
 
   useEffect(() => {
     document.title = t(lang).appName
   }, [lang])
 
   useEffect(() => {
-    const saved = loadState()
-    if (saved) {
-      setState(saved)
-      setLang(saved.language)
-      setActiveFeelings(saved.feelings.slice(0, 4))
+    let cancelled = false
+
+    async function boot() {
+      const saved = loadState()
+      const payload = takeImportPayload()
+      if (payload) {
+        setIntro(false)
+        try {
+          const text = await decodeImportPayload(payload)
+          const next = normalizeImport(parsePlanText(text), saved?.language ?? 'en')
+          if (cancelled) return
+          const needsConfirm = Boolean(saved && saved.persona !== 'sample')
+          const accepted = !needsConfirm || window.confirm(t(saved?.language ?? next.language).confirmOverwrite)
+          if (!cancelled && accepted) {
+            finishImportPayload()
+            setState(next)
+            setLang(next.language)
+            setActiveFeelings(next.feelings.slice(0, 4))
+            setIntro(false)
+            setToast(t(next.language).importOk)
+            setBooted(true)
+            return
+          }
+        } catch {
+          if (!cancelled) setToast(t(saved?.language ?? 'en').importBad)
+        }
+        if (!cancelled) finishImportPayload()
+      }
+
+      if (!cancelled && saved) {
+        setState(saved)
+        setLang(saved.language)
+        setActiveFeelings(saved.feelings.slice(0, 4))
+      }
+      if (!cancelled) setBooted(true)
     }
-    setBooted(true)
+
+    void boot()
+    return () => {
+      cancelled = true
+    }
   }, [])
 
   useEffect(() => {
@@ -110,30 +161,45 @@ export default function App() {
 
   function importText(text: string) {
     try {
-      const parsed = JSON.parse(text) as unknown
-      const next = normalizeImport(parsed, lang)
+      const next = normalizeImport(parsePlanText(text), lang)
       commit(next)
       setActiveFeelings(next.feelings.slice(0, 4))
       setIntro(false)
+      setSettings(false)
       setToast(t(next.language).importOk)
     } catch {
       setToast(c.importBad)
     }
   }
 
-  if (!booted) return null
-  if (intro) return <Intro lang={lang} onDone={() => setIntro(false)} />
-  if (!state) {
+  if (!booted) return toast ? <div className="toast">{toast}</div> : null
+  if (intro) {
     return (
-      <Onboarding
-        lang={lang}
-        onLang={setLang}
-        onReady={(next) => {
-          commit(next)
-          setActiveFeelings(next.feelings.slice(0, 4))
-        }}
-        onImportText={importText}
-      />
+      <>
+        <Intro lang={lang} onDone={() => setIntro(false)} />
+        {toast && <div className="toast">{toast}</div>}
+      </>
+    )
+  }
+  if (!state || editingPlan) {
+    return (
+      <>
+        <Onboarding
+          lang={lang}
+          onLang={setLang}
+          existing={editingPlan ? state : null}
+          onCancel={editingPlan ? () => setEditingPlan(false) : undefined}
+          onReady={(next) => {
+            const wasEditing = editingPlan
+            commit(next)
+            setActiveFeelings(next.feelings.slice(0, 4))
+            setEditingPlan(false)
+            if (wasEditing) setToast(t(next.language).editSaved)
+          }}
+          onImportText={importText}
+        />
+        {toast && <div className="toast">{toast}</div>}
+      </>
     )
   }
 
@@ -157,6 +223,7 @@ export default function App() {
         <div className="top-actions">
           <button type="button" className={`lang ${lang === 'en' ? 'active' : ''}`} onClick={() => changeLang('en')}>EN</button>
           <button type="button" className={`lang ${lang === 'es' ? 'active' : ''}`} onClick={() => changeLang('es')}>ES</button>
+          <button type="button" className="edit-btn" onClick={() => setEditingPlan(true)}>{c.editMyPlan}</button>
           <button type="button" className="ghost" onClick={() => setSettings(true)}>{c.settings}</button>
         </div>
       </header>
@@ -203,6 +270,7 @@ export default function App() {
           onLang={changeLang}
           patch={patch}
           onImportText={importText}
+          onEditPlan={() => { setSettings(false); setEditingPlan(true) }}
           onReplay={() => { setSettings(false); setIntro(true) }}
           onClear={() => {
             if (!window.confirm(c.confirmClear)) return
@@ -256,16 +324,20 @@ function Overview({
   const scores = departmentScores(state)
   const mm = String(Math.floor(timer / 60)).padStart(2, '0')
   const ss = String(timer % 60).padStart(2, '0')
+  const [editing, setEditing] = useState<'name' | 'word' | 'today' | 'habits' | 'wheel' | null>(null)
 
   return (
     <div className="stack">
       <div className="hero-row">
         <div className="greeting">
-          <h1>{greeting(lang, state.owner)}</h1>
+          <div className="section-head">
+            <h1>{greeting(lang, state.owner)}</h1>
+            <EditButton label={c.edit} onClick={() => setEditing('name')} />
+          </div>
           <p>{displayText(affirmation)}</p>
         </div>
         <div className="card">
-          <CardTitle label={c.wordOfYear} info={c.info.wordMisogi} infoLabel={c.infoLabel} />
+          <CardTitle label={c.wordOfYear} info={c.info.wordMisogi} infoLabel={c.infoLabel} editLabel={c.edit} onEdit={() => setEditing('word')} />
           <h2>{displayText(state.wordOfTheYear.word)}</h2>
           <p className="muted">{displayText(state.wordOfTheYear.theme)}</p>
           <p className="kicker" style={{ marginTop: 12 }}>{c.misogi}</p>
@@ -275,7 +347,7 @@ function Overview({
 
       <div className="overview-main">
         <section className="card">
-          <CardTitle label={c.todayPlan} info={c.info.todayPlan} infoLabel={c.infoLabel} />
+          <CardTitle label={c.todayPlan} info={c.info.todayPlan} infoLabel={c.infoLabel} editLabel={c.edit} onEdit={() => setEditing('today')} />
           <ul className="check-list">
             {state.dailyNonNegotiables.map((item) => {
               const on = Boolean(state.planLog[today]?.[item.id])
@@ -297,7 +369,7 @@ function Overview({
           <ProgressRing value={progress} label={c.progressOf} />
         </section>
         <section className="card timer">
-          <CardTitle label={c.focusMode} info={c.info.focus} infoLabel={c.infoLabel} />
+          <CardTitle label={c.focusMode} info={c.info.focus} infoLabel={c.infoLabel} editLabel={c.edit} onEdit={onCheckIn} />
           <div className="timer-face">{mm}:{ss}</div>
           <p className="muted small">{c.focusHint}</p>
           <div className="row-actions">
@@ -312,7 +384,7 @@ function Overview({
 
       <div className="grid-2">
         <section className="card">
-          <CardTitle label={c.habitTracker} info={c.info.habitTracker} infoLabel={c.infoLabel} />
+          <CardTitle label={c.habitTracker} info={c.info.habitTracker} infoLabel={c.infoLabel} editLabel={c.edit} onEdit={() => setEditing('habits')} />
           <h3 style={{ textTransform: 'capitalize' }}>{c.months[now.getMonth()]} {now.getFullYear()}</h3>
           <div className="dow">{c.dow.map((d, i) => <span key={`${d}-${i}`}>{d}</span>)}</div>
           <div className="cal-grid">
@@ -327,7 +399,7 @@ function Overview({
           </div>
         </section>
         <section className="card">
-          <CardTitle label={c.lifeBalance} info={c.info.wheel} infoLabel={c.infoLabel} />
+          <CardTitle label={c.lifeBalance} info={c.info.wheel} infoLabel={c.infoLabel} editLabel={c.edit} onEdit={() => setEditing('wheel')} />
           <RadarChart axes={scores.map((s) => ({ ...s, label: c.departments[s.id] }))} />
           <p className="muted small">{c.wheelHint}</p>
           <div className="wheel-scores">
@@ -354,6 +426,19 @@ function Overview({
       </div>
 
       <VisionBoard state={state} lang={lang} patch={patch} />
+      {editing === 'name' && <NameEditor lang={lang} owner={state.owner} onClose={() => setEditing(null)} patch={patch} />}
+      {editing === 'word' && <WordMisogiEditor lang={lang} state={state} onClose={() => setEditing(null)} patch={patch} />}
+      {editing === 'today' && (
+        <GoalListEditor
+          lang={lang}
+          title={c.todayPlan}
+          items={state.dailyNonNegotiables}
+          onClose={() => setEditing(null)}
+          onSave={(items) => patch((cur) => ({ ...cur, persona: cur.persona === 'sample' ? 'custom' : cur.persona, dailyNonNegotiables: items }))}
+        />
+      )}
+      {editing === 'habits' && <HabitsEditorModal lang={lang} habits={state.habits} onClose={() => setEditing(null)} patch={patch} />}
+      {editing === 'wheel' && <WheelEditor lang={lang} state={state} onClose={() => setEditing(null)} patch={patch} />}
     </div>
   )
 }
@@ -363,6 +448,7 @@ function VisionBoard({ state, lang, patch }: { state: PlannerState; lang: Lang; 
   const [url, setUrl] = useState('')
   const [caption, setCaption] = useState('')
   const [error, setError] = useState('')
+  const [editing, setEditing] = useState(false)
   const tiles = state.visionImages.length
     ? state.visionImages
     : state.vision.visionBoard.map((captionText, i) => ({ id: `vb-${i}`, board: captionText, src: '', caption: captionText }))
@@ -386,7 +472,7 @@ function VisionBoard({ state, lang, patch }: { state: PlannerState; lang: Lang; 
     <section className="card">
       <div className="section-title">
         <div>
-          <CardTitle label={c.visionBoard} info={c.info.vision} infoLabel={c.infoLabel} />
+          <CardTitle label={c.visionBoard} info={c.info.vision} infoLabel={c.infoLabel} editLabel={c.edit} onEdit={() => setEditing(true)} />
           <h2>{lang === 'es' ? 'Identidad y entornos' : 'Identity & Environments'}</h2>
         </div>
       </div>
@@ -421,6 +507,7 @@ function VisionBoard({ state, lang, patch }: { state: PlannerState; lang: Lang; 
         </label>
       </div>
       {error && <p className="muted small">{error}</p>}
+      {editing && <VisionTextEditor lang={lang} state={state} onClose={() => setEditing(false)} patch={patch} />}
     </section>
   )
 }
@@ -434,10 +521,17 @@ function WeekView({ state, lang, patch }: { state: PlannerState; lang: Lang; pat
   const energy = energySeries(state)
   const labels = series.map((d) => weekdayShort(d.date, lang))
   const weeks = weeksOfYear(state.planYear)
+  const [editing, setEditing] = useState(false)
 
   return (
     <div className="stack">
-      <div className="section-title"><h2 className="title-with-info">{c.thisWeek}<InfoTip text={c.info.week} label={`${c.infoLabel}: ${c.thisWeek}`} /></h2><span className="muted">{formatLongDate(isoDate(), lang)}</span></div>
+      <div className="section-title">
+        <h2 className="title-with-info">{c.thisWeek}<InfoTip text={c.info.week} label={`${c.infoLabel}: ${c.thisWeek}`} /></h2>
+        <div className="section-head-actions">
+          <span className="muted">{formatLongDate(isoDate(), lang)}</span>
+          <EditButton label={c.edit} onClick={() => setEditing(true)} />
+        </div>
+      </div>
       <div className="grid-3">
         <section className="card">
           <p className="kicker">{c.weekMomentum}</p>
@@ -470,7 +564,10 @@ function WeekView({ state, lang, patch }: { state: PlannerState; lang: Lang; pat
       </section>
       <div className="grid-2">
         <section className="card">
-          <p className="kicker">{c.weeklyGoals}</p>
+          <div className="section-head">
+            <p className="kicker">{c.weeklyGoals}</p>
+            <EditButton label={c.edit} onClick={() => setEditing(true)} />
+          </div>
           <ul className="check-list">
             {state.weeklyGoals.map((goal) => (
               <li key={goal.id}>
@@ -494,6 +591,15 @@ function WeekView({ state, lang, patch }: { state: PlannerState; lang: Lang; pat
           </div>
         </section>
       </div>
+      {editing && (
+        <GoalListEditor
+          lang={lang}
+          title={c.weeklyGoals}
+          items={state.weeklyGoals}
+          onClose={() => setEditing(false)}
+          onSave={(items) => patch((cur) => ({ ...cur, persona: cur.persona === 'sample' ? 'custom' : cur.persona, weeklyGoals: items }))}
+        />
+      )}
     </div>
   )
 }
@@ -501,9 +607,16 @@ function WeekView({ state, lang, patch }: { state: PlannerState; lang: Lang; pat
 function HabitsView({ state, lang, today, patch }: { state: PlannerState; lang: Lang; today: string; patch: (updater: (current: PlannerState) => PlannerState) => void }) {
   const c = t(lang)
   const series = fortnightSeries(state)
+  const [editing, setEditing] = useState(false)
   return (
     <div className="stack">
-      <div className="section-title"><h2 className="title-with-info">{c.habitsTitle}<InfoTip text={c.info.habits} label={`${c.infoLabel}: ${c.habitsTitle}`} /></h2><span className="muted">{c.last14}</span></div>
+      <div className="section-title">
+        <h2 className="title-with-info">{c.habitsTitle}<InfoTip text={c.info.habits} label={`${c.infoLabel}: ${c.habitsTitle}`} /></h2>
+        <div className="section-head-actions">
+          <span className="muted">{c.last14}</span>
+          <EditButton label={c.edit} onClick={() => setEditing(true)} />
+        </div>
+      </div>
       <section className="card">
         <LineChart labels={series.map((d) => d.date.slice(8))} series={[{ label: 'fortnight', color: '#C9A227', values: series.map((d) => d.value) }]} />
       </section>
@@ -531,6 +644,7 @@ function HabitsView({ state, lang, today, patch }: { state: PlannerState; lang: 
           )
         })}
       </section>
+      {editing && <HabitsEditorModal lang={lang} habits={state.habits} onClose={() => setEditing(false)} patch={patch} />}
     </div>
   )
 }
@@ -547,6 +661,8 @@ function GoalsView({
   const c = t(lang)
   const identity = identityPercent(state)
   const goalCount = state.departments.reduce((sum, d) => sum + d.goals.length, 0) + state.yearlyGoals.length
+  const [editing, setEditing] = useState<string | null>(null)
+  const mark = (updater: (current: PlannerState) => PlannerState) => patch((cur) => ({ ...updater(cur), persona: cur.persona === 'sample' ? 'custom' : cur.persona }))
 
   function toggleGoal(list: 'yearlyGoals' | 'monthlyGoals', id: string) {
     patch((cur) => ({ ...cur, [list]: cur[list].map((g) => g.id === id ? { ...g, done: !g.done } : g) }))
@@ -556,7 +672,10 @@ function GoalsView({
     <div className="stack">
       <div className="section-title">
         <h2 className="title-with-info">{c.goalsTitle} {state.planYear}<InfoTip text={c.info.goals} label={`${c.infoLabel}: ${c.goalsTitle}`} /></h2>
-        <span className="muted">{state.habits.length} {c.habitsCount} · {goalCount} {c.goalsCount}</span>
+        <div className="section-head-actions">
+          <span className="muted">{state.habits.length} {c.habitsCount} · {goalCount} {c.goalsCount}</span>
+          <EditButton label={c.edit} onClick={() => setEditing('yearly')} />
+        </div>
       </div>
       <div className="monthly-card">
           <CardTitle label={c.monthlyTitle} info={c.info.claude} infoLabel={c.infoLabel} />
@@ -565,11 +684,17 @@ function GoalsView({
       </div>
       <div className="goals-layout">
         <section className="card">
-          <p className="kicker">{c.identity}</p>
+          <div className="section-head">
+            <p className="kicker">{c.identity}</p>
+            <EditButton label={c.edit} onClick={() => setEditing('identity')} />
+          </div>
           <Donut value={identity} caption={c.identityLived} />
         </section>
         <section className="card">
-          <p className="kicker">{c.howYearFeels}</p>
+          <div className="section-head">
+            <p className="kicker">{c.howYearFeels}</p>
+            <EditButton label={c.edit} onClick={() => setEditing('feelings')} />
+          </div>
           <p className="muted small">{c.feelingsLead}</p>
           <EmotionWheel words={state.feelings.slice(0, 10)} active={activeFeelings} onToggle={onToggleFeeling} />
         </section>
@@ -577,7 +702,10 @@ function GoalsView({
       <div className="dept-grid">
         {state.departments.map((dept) => (
           <section className="card dept-card" key={dept.id}>
-            <p className="kicker">{c.departments[dept.id]}</p>
+            <div className="section-head">
+              <p className="kicker">{c.departments[dept.id]}</p>
+              <EditButton label={c.edit} onClick={() => setEditing(`dept:${dept.id}`)} />
+            </div>
             <ul className="check-list">
               {dept.goals.map((goal) => (
                 <li key={goal.id}>
@@ -593,50 +721,82 @@ function GoalsView({
         ))}
       </div>
       <div className="grid-2">
-        <GoalList title={c.yearly} items={state.yearlyGoals} onToggle={(id) => toggleGoal('yearlyGoals', id)} />
+        <GoalList title={c.yearly} items={state.yearlyGoals} onToggle={(id) => toggleGoal('yearlyGoals', id)} onEdit={() => setEditing('yearly')} editLabel={c.edit} />
         <section className="card">
-          <p className="kicker">{c.quarterly}</p>
+          <div className="section-head">
+            <p className="kicker">{c.quarterly}</p>
+            <EditButton label={c.edit} onClick={() => setEditing('quarterly')} />
+          </div>
           <ul className="check-list">
             {state.quarterlyGoals.map((goal) => (
               <li key={goal.id}><span className="muted">{goal.quarter}</span><span>{displayText(goal.title)}</span></li>
             ))}
           </ul>
         </section>
-        <GoalList title={c.monthly} items={state.monthlyGoals} onToggle={(id) => toggleGoal('monthlyGoals', id)} />
+        <GoalList title={c.monthly} items={state.monthlyGoals} onToggle={(id) => toggleGoal('monthlyGoals', id)} onEdit={() => setEditing('monthly')} editLabel={c.edit} />
         <section className="card">
-          <p className="kicker">{c.boundaries}</p>
+          <div className="section-head">
+            <p className="kicker">{c.boundaries}</p>
+            <EditButton label={c.edit} onClick={() => setEditing('boundaries')} />
+          </div>
           <ul>{state.boundaries.map((item) => <li key={item}>{displayText(item)}</li>)}</ul>
         </section>
       </div>
       <div className="grid-3">
-        <ListCard title={c.visionLife} items={state.vision.lifeGoals} />
-        <ListCard title={c.visionFive} items={state.vision.fiveYear} />
-        <ListCard title={c.visionTen} items={state.vision.tenYear} />
+        <ListCard title={c.visionLife} items={state.vision.lifeGoals} editLabel={c.edit} onEdit={() => setEditing('vision')} />
+        <ListCard title={c.visionFive} items={state.vision.fiveYear} editLabel={c.edit} onEdit={() => setEditing('vision')} />
+        <ListCard title={c.visionTen} items={state.vision.tenYear} editLabel={c.edit} onEdit={() => setEditing('vision')} />
       </div>
       <div className="grid-3">
-        <ListCard title={c.previousWins} items={state.previousWins.items} />
-        <ListCard title={c.adventures} items={[state.adventures.goal, ...state.adventures.past].filter(Boolean)} />
+        <ListCard title={c.previousWins} items={state.previousWins.items} editLabel={c.edit} onEdit={() => setEditing('wins')} />
+        <ListCard title={c.adventures} items={[state.adventures.goal, ...state.adventures.past].filter(Boolean)} editLabel={c.edit} onEdit={() => setEditing('adventures')} />
         <section className="card">
-          <p className="kicker">{c.accountability}</p>
+          <div className="section-head">
+            <p className="kicker">{c.accountability}</p>
+            <EditButton label={c.edit} onClick={() => setEditing('accountability')} />
+          </div>
           {state.accountability.groups.map((group) => (
             <p key={group.name}><strong>{displayText(group.name)}</strong><br /><span className="muted">{displayText(group.description)}</span></p>
           ))}
           <ListPlain items={state.accountability.focusAreas} />
         </section>
       </div>
-      {state.quarterlyWinningHabits.items.length > 0 && <ListCard title={c.quarterlyHabits} items={state.quarterlyWinningHabits.items} />}
+      <ListCard title={c.quarterlyHabits} items={state.quarterlyWinningHabits.items} editLabel={c.edit} onEdit={() => setEditing('qhabits')} />
       <section className="card">
-        <p className="kicker">{c.identity}</p>
+        <div className="section-head">
+          <p className="kicker">{c.identity}</p>
+          <EditButton label={c.edit} onClick={() => setEditing('identity')} />
+        </div>
         <ul>{state.identityAndAffirmations.map((item) => <li key={item}>{displayText(item)}</li>)}</ul>
       </section>
+      {editing === 'yearly' && <GoalListEditor lang={lang} title={c.yearly} items={state.yearlyGoals} onClose={() => setEditing(null)} onSave={(items) => mark((cur) => ({ ...cur, yearlyGoals: items }))} />}
+      {editing === 'monthly' && <GoalListEditor lang={lang} title={c.monthly} items={state.monthlyGoals} onClose={() => setEditing(null)} onSave={(items) => mark((cur) => ({ ...cur, monthlyGoals: items }))} />}
+      {editing === 'quarterly' && <QuarterlyEditor lang={lang} items={state.quarterlyGoals} onClose={() => setEditing(null)} patch={patch} />}
+      {editing === 'boundaries' && <StringListEditor lang={lang} title={c.boundaries} items={state.boundaries} onClose={() => setEditing(null)} onSave={(items) => mark((cur) => ({ ...cur, boundaries: items }))} />}
+      {editing === 'identity' && <StringListEditor lang={lang} title={c.identity} items={state.identityAndAffirmations} onClose={() => setEditing(null)} onSave={(items) => mark((cur) => ({ ...cur, identityAndAffirmations: items }))} />}
+      {editing === 'feelings' && <StringListEditor lang={lang} title={c.howYearFeels} items={state.feelings} onClose={() => setEditing(null)} onSave={(items) => mark((cur) => ({ ...cur, feelings: items }))} />}
+      {editing === 'vision' && <VisionTextEditor lang={lang} state={state} onClose={() => setEditing(null)} patch={patch} />}
+      {editing === 'wins' && <StringListEditor lang={lang} title={c.previousWins} items={state.previousWins.items} onClose={() => setEditing(null)} onSave={(items) => mark((cur) => ({ ...cur, previousWins: { ...cur.previousWins, items } }))} />}
+      {editing === 'adventures' && <StringListEditor lang={lang} title={c.adventures} items={[state.adventures.goal, ...state.adventures.past].filter(Boolean)} onClose={() => setEditing(null)} onSave={(items) => mark((cur) => ({ ...cur, adventures: { goal: items[0] ?? '', past: items.slice(1) } }))} />}
+      {editing === 'accountability' && <StringListEditor lang={lang} title={c.accountability} items={[...state.accountability.groups.map((group) => group.name), ...state.accountability.focusAreas]} onClose={() => setEditing(null)} onSave={(items) => mark((cur) => ({ ...cur, accountability: { groups: items.slice(0, Math.max(cur.accountability.groups.length, 1)).map((name, i) => ({ name, description: cur.accountability.groups[i]?.description ?? '' })), focusAreas: items.slice(Math.max(cur.accountability.groups.length, 1)) } }))} />}
+      {editing === 'qhabits' && <StringListEditor lang={lang} title={c.quarterlyHabits} items={state.quarterlyWinningHabits.items} onClose={() => setEditing(null)} onSave={(items) => mark((cur) => ({ ...cur, quarterlyWinningHabits: { ...cur.quarterlyWinningHabits, items } }))} />}
+      {editing?.startsWith('dept:') && (() => {
+        const deptId = editing.slice(5) as typeof state.departments[number]['id']
+        const dept = state.departments.find((item) => item.id === deptId)
+        if (!dept) return null
+        return <DeptGoalsEditor lang={lang} deptId={deptId} title={c.departments[deptId]} items={dept.goals} onClose={() => setEditing(null)} patch={patch} />
+      })()}
     </div>
   )
 }
 
-function GoalList({ title, items, onToggle }: { title: string; items: { id: string; title: string; done: boolean }[]; onToggle: (id: string) => void }) {
+function GoalList({ title, items, onToggle, onEdit, editLabel }: { title: string; items: { id: string; title: string; done: boolean }[]; onToggle: (id: string) => void; onEdit?: () => void; editLabel?: string }) {
   return (
     <section className="card">
-      <p className="kicker">{title}</p>
+      <div className="section-head">
+        <p className="kicker">{title}</p>
+        {onEdit && editLabel ? <EditButton label={editLabel} onClick={onEdit} /> : null}
+      </div>
       <ul className="check-list">
         {items.map((goal) => (
           <li key={goal.id}>
@@ -649,10 +809,13 @@ function GoalList({ title, items, onToggle }: { title: string; items: { id: stri
   )
 }
 
-function ListCard({ title, items }: { title: string; items: string[] }) {
+function ListCard({ title, items, onEdit, editLabel }: { title: string; items: string[]; onEdit?: () => void; editLabel?: string }) {
   return (
     <section className="card">
-      <p className="kicker">{title}</p>
+      <div className="section-head">
+        <p className="kicker">{title}</p>
+        {onEdit && editLabel ? <EditButton label={editLabel} onClick={onEdit} /> : null}
+      </div>
       <ListPlain items={items} />
     </section>
   )
@@ -667,10 +830,15 @@ function JournalView({ state, lang, patch }: { state: PlannerState; lang: Lang; 
   const [title, setTitle] = useState('')
   const [body, setBody] = useState('')
   const entries = useMemo(() => [...state.journal].sort((a, b) => b.date.localeCompare(a.date)), [state.journal])
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const editing = entries.find((entry) => entry.id === editingId)
 
   return (
     <div className="stack">
-      <div className="section-title"><h2 className="title-with-info">{c.journalTitle}<InfoTip text={c.info.journal} label={`${c.infoLabel}: ${c.journalTitle}`} /></h2></div>
+      <div className="section-title">
+        <h2 className="title-with-info">{c.journalTitle}<InfoTip text={c.info.journal} label={`${c.infoLabel}: ${c.journalTitle}`} /></h2>
+        {entries[0] ? <EditButton label={c.edit} onClick={() => setEditingId(entries[0].id)} /> : null}
+      </div>
       <p className="muted">{c.journalLead}</p>
       <section className="card stack">
         <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={c.entryTitle} />
@@ -689,12 +857,27 @@ function JournalView({ state, lang, patch }: { state: PlannerState; lang: Lang; 
         {entries.length === 0 && <p className="muted">{c.emptyJournal}</p>}
         {entries.map((entry) => (
           <article className="journal-item" key={entry.id}>
-            <p className="kicker">{formatLongDate(entry.date, lang)}</p>
+            <div className="section-head">
+              <p className="kicker">{formatLongDate(entry.date, lang)}</p>
+              <EditButton label={c.edit} onClick={() => setEditingId(entry.id)} />
+            </div>
             <h3>{displayText(entry.title)}</h3>
             <p>{displayText(entry.body)}</p>
           </article>
         ))}
       </section>
+      {editing && (
+        <JournalEntryEditor
+          lang={lang}
+          title={editing.title}
+          body={editing.body}
+          onClose={() => setEditingId(null)}
+          onSave={(title, body) => patch((cur) => ({
+            ...cur,
+            journal: cur.journal.map((entry) => entry.id === editing.id ? { ...entry, title, body } : entry),
+          }))}
+        />
+      )}
     </div>
   )
 }
@@ -728,7 +911,7 @@ function CheckInModal({
 }
 
 function Settings({
-  state, lang, onClose, onLang, patch, onImportText, onReplay, onClear, onResetHistory, toast,
+  state, lang, onClose, onLang, patch,   onImportText, onEditPlan, onReplay, onClear, onResetHistory, toast,
 }: {
   state: PlannerState
   lang: Lang
@@ -736,13 +919,13 @@ function Settings({
   onLang: (lang: Lang) => void
   patch: (updater: (current: PlannerState) => PlannerState) => void
   onImportText: (text: string) => void
+  onEditPlan: () => void
   onReplay: () => void
   onClear: () => void
   onResetHistory: () => void
   toast: (message: string) => void
 }) {
   const c = t(lang)
-  const [paste, setPaste] = useState('')
   return (
     <div className="modal-back" onClick={onClose}>
       <div className="modal wide" onClick={(e) => e.stopPropagation()}>
@@ -758,25 +941,16 @@ function Settings({
             <button type="button" className={`lang ${lang === 'en' ? 'active' : ''}`} onClick={() => onLang('en')}>{c.english}</button>
             <button type="button" className={`lang ${lang === 'es' ? 'active' : ''}`} onClick={() => onLang('es')}>{c.spanish}</button>
           </div>
-          <p className="muted small">{c.importHint}</p>
-          <textarea value={paste} onChange={(e) => setPaste(e.target.value)} placeholder={c.pasteJson} />
-          <div className="two">
-            <button type="button" className="pill-dark" onClick={() => onImportText(paste)}>{c.importJson}</button>
-            <button type="button" className="pill" onClick={() => downloadJson(state)}>{c.exportJson}</button>
-          </div>
-          <label className="pill">{c.chooseFile}
-            <input type="file" accept="application/json,.json" hidden onChange={(e) => {
-              const file = e.target.files?.[0]
-              if (file) file.text().then(onImportText)
-            }} />
-          </label>
+          <button type="button" className="edit-btn" onClick={onEditPlan}>{c.editMyPlan}</button>
+          <p className="muted small">{c.editPlanLead}</p>
+          <PlanLoad lang={lang} onImportText={onImportText} showBackup onBackup={() => downloadJson(state)} />
           <p className="muted small">{c.resetHistoryHint}</p>
           <button type="button" className="pill" onClick={onResetHistory}>{c.resetHistory}</button>
           <button type="button" className="pill" onClick={onReplay}>{c.replayIntro}</button>
           <button type="button" className="pill" onClick={onClear}>{c.clearAll}</button>
         </div>
         <div className="modal-foot">
-          <p className="muted small">{c.privacy} · <a href="/schema.json">{c.schemaLink}</a></p>
+          <p className="muted small">{c.privacy}</p>
           <button type="button" className="pill-dark" onClick={onClose}>{c.close}</button>
         </div>
       </div>

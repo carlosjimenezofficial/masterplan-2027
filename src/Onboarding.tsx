@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { claudeUrl, goalSettingPrompt } from './claude'
+import { ClaudeFlow } from './ClaudeFlow'
 import { uid } from './dates'
 import { t } from './i18n'
 import { safeImageSrc } from './privacy'
@@ -22,35 +22,52 @@ const emptyDepts = (): Record<DeptId, string> => ({
   environment: '',
 })
 
+function deptLines(state: PlannerState | null | undefined): Record<DeptId, string> {
+  const next = emptyDepts()
+  state?.departments.forEach((dept) => {
+    next[dept.id] = dept.goals.map((goal) => goal.title).join('\n')
+  })
+  return next
+}
+
 export function Onboarding({
   lang,
   onLang,
   onReady,
   onImportText,
+  existing,
+  onCancel,
 }: {
   lang: Lang
   onLang: (lang: Lang) => void
   onReady: (state: PlannerState) => void
   onImportText: (text: string) => void
+  existing?: PlannerState | null
+  onCancel?: () => void
 }) {
   const c = t(lang)
+  const editing = Boolean(existing)
   const [step, setStep] = useState(0)
-  const [name, setName] = useState('')
-  const [word, setWord] = useState('')
-  const [theme, setTheme] = useState('')
-  const [misogi, setMisogi] = useState('')
-  const [depts, setDepts] = useState(emptyDepts)
-  const [habits, setHabits] = useState(lang === 'es' ? 'Tiempo a solas, 100\nEntrenar, 80\nDiario, 90' : 'Quiet time, 100\nTrain, 80\nJournal, 90')
-  const [affirm, setAffirm] = useState('')
-  const [images, setImages] = useState<VisionImage[]>([])
+  const [name, setName] = useState(existing?.owner ?? '')
+  const [word, setWord] = useState(existing?.wordOfTheYear.word ?? '')
+  const [theme, setTheme] = useState(existing?.wordOfTheYear.theme ?? '')
+  const [misogi, setMisogi] = useState(existing?.misogi.title ?? '')
+  const [depts, setDepts] = useState(() => existing ? deptLines(existing) : emptyDepts())
+  const [habits, setHabits] = useState(
+    existing
+      ? existing.habits.map((habit) => `${habit.name}, ${habit.targetConsistencyPercent}`).join('\n')
+      : lang === 'es' ? 'Tiempo a solas, 100\nEntrenar, 80\nDiario, 90' : 'Quiet time, 100\nTrain, 80\nJournal, 90',
+  )
+  const [affirm, setAffirm] = useState(existing?.identityAndAffirmations.join('\n') ?? '')
+  const [images, setImages] = useState<VisionImage[]>(existing?.visionImages ?? [])
   const [url, setUrl] = useState('')
-  const [paste, setPaste] = useState('')
   const [error, setError] = useState('')
-  const [cash, setCash] = useState('')
-  const [owed, setOwed] = useState('')
-  const [income, setIncome] = useState('')
-  const [expenses, setExpenses] = useState('')
-  const [gamePlan, setGamePlan] = useState('')
+  const [notice, setNotice] = useState('')
+  const [cash, setCash] = useState(existing?.finances.assets[0] ? String(existing.finances.assets[0].value) : '')
+  const [owed, setOwed] = useState(existing?.finances.liabilities[0] ? String(existing.finances.liabilities[0].value) : '')
+  const [income, setIncome] = useState(existing?.finances.income[0] ? String(existing.finances.income[0].amount) : '')
+  const [expenses, setExpenses] = useState(existing?.finances.expenses[0] ? String(existing.finances.expenses[0].amount) : '')
+  const [gamePlan, setGamePlan] = useState(existing?.finances.gamePlan ?? '')
 
   function addUrl() {
     const src = safeImageSrc(url)
@@ -79,20 +96,31 @@ export function Onboarding({
   }
 
   function finish(skipFinances = false) {
-    const sample = createSampleState(lang)
+    const sample = existing ?? createSampleState(lang)
     const habitRows = habits.split('\n').map((line) => line.trim()).filter(Boolean)
+    const nextHabits = habitRows.map((row, i) => {
+      const [rawName, rawTarget] = row.split(',')
+      const previous = existing?.habits[i]
+      return {
+        id: previous?.id ?? `h-${i + 1}`,
+        name: (rawName || row).trim(),
+        frequency: previous?.frequency ?? ('daily' as const),
+        targetConsistencyPercent: Math.max(1, Math.min(100, Number(rawTarget) || previous?.targetConsistencyPercent || 80)),
+        department: previous?.department ?? DEPT_IDS[i % DEPT_IDS.length],
+      }
+    })
     const state: PlannerState = {
       ...sample,
-      persona: 'custom',
+      persona: existing && existing.persona !== 'sample' ? existing.persona : 'custom',
       owner: name.trim() || (lang === 'es' ? 'Amigo' : 'Friend'),
       language: lang,
       wordOfTheYear: {
         word: word.trim() || sample.wordOfTheYear.word,
-        year: 2027,
+        year: existing?.planYear ?? 2027,
         principles: sample.wordOfTheYear.principles,
         theme: theme.trim() || sample.wordOfTheYear.theme,
       },
-      misogi: { title: misogi.trim() || sample.misogi.title, description: sample.misogi.description },
+      misogi: { title: misogi.trim() || sample.misogi.title, description: existing?.misogi.description ?? sample.misogi.description },
       departments: DEPT_IDS.map((id) => ({
         id,
         name: c.departments[id],
@@ -100,43 +128,38 @@ export function Onboarding({
           .split('\n')
           .map((line) => line.trim())
           .filter(Boolean)
-          .map((title, i) => ({ id: `d-${id}-${i + 1}`, title, department: id, done: false })),
+          .map((title, i) => {
+            const previous = existing?.departments.find((dept) => dept.id === id)?.goals[i]
+            return { id: previous?.id ?? `d-${id}-${i + 1}`, title, department: id, done: previous?.done ?? false }
+          }),
       })),
-      habits: habitRows.map((row, i) => {
-        const [rawName, rawTarget] = row.split(',')
-        return {
-          id: `h-${i + 1}`,
-          name: (rawName || row).trim(),
-          frequency: 'daily' as const,
-          targetConsistencyPercent: Math.max(1, Math.min(100, Number(rawTarget) || 80)),
-          department: DEPT_IDS[i % DEPT_IDS.length],
-        }
-      }),
+      habits: nextHabits,
       identityAndAffirmations: affirm.split('\n').map((line) => line.trim()).filter(Boolean),
       visionImages: images.length ? images : sample.visionImages,
-      journal: [],
-      habitLog: {},
-      planLog: {},
-      checkIns: {},
-      historySeeded: false,
-      finances: skipFinances ? emptyFinances() : {
-        ...emptyFinances(),
-        assets: cash.trim() ? [{ id: 'a-1', name: lang === 'es' ? 'Efectivo' : 'Cash', category: 'cash', value: Number(cash) || 0 }] : [],
-        liabilities: owed.trim() ? [{ id: 'l-1', name: lang === 'es' ? 'Deudas' : 'Debts', value: Number(owed) || 0 }] : [],
-        income: income.trim() ? [{ id: 'in-1', name: lang === 'es' ? 'Ingreso mensual' : 'Monthly income', amount: Number(income) || 0 }] : [],
-        expenses: expenses.trim() ? [{ id: 'ex-1', name: lang === 'es' ? 'Gastos del mes' : 'Monthly expenses', amount: Number(expenses) || 0 }] : [],
+      journal: existing?.journal ?? [],
+      habitLog: existing?.habitLog ?? {},
+      planLog: existing?.planLog ?? {},
+      checkIns: existing?.checkIns ?? {},
+      historySeeded: existing?.historySeeded ?? false,
+      finances: skipFinances ? (existing?.finances ?? emptyFinances()) : {
+        ...(existing?.finances ?? emptyFinances()),
+        assets: cash.trim() ? [{ id: existing?.finances.assets[0]?.id ?? 'a-1', name: existing?.finances.assets[0]?.name ?? (lang === 'es' ? 'Efectivo' : 'Cash'), category: existing?.finances.assets[0]?.category ?? 'cash', value: Number(cash) || 0 }, ...(existing?.finances.assets.slice(1) ?? [])] : (existing?.finances.assets ?? []),
+        liabilities: owed.trim() ? [{ id: existing?.finances.liabilities[0]?.id ?? 'l-1', name: existing?.finances.liabilities[0]?.name ?? (lang === 'es' ? 'Deudas' : 'Debts'), value: Number(owed) || 0 }, ...(existing?.finances.liabilities.slice(1) ?? [])] : (existing?.finances.liabilities ?? []),
+        income: income.trim() ? [{ id: existing?.finances.income[0]?.id ?? 'in-1', name: existing?.finances.income[0]?.name ?? (lang === 'es' ? 'Ingreso mensual' : 'Monthly income'), amount: Number(income) || 0 }, ...(existing?.finances.income.slice(1) ?? [])] : (existing?.finances.income ?? []),
+        expenses: expenses.trim() ? [{ id: existing?.finances.expenses[0]?.id ?? 'ex-1', name: existing?.finances.expenses[0]?.name ?? (lang === 'es' ? 'Gastos del mes' : 'Monthly expenses'), amount: Number(expenses) || 0 }, ...(existing?.finances.expenses.slice(1) ?? [])] : (existing?.finances.expenses ?? []),
         gamePlan: gamePlan.trim(),
       },
     }
-    onReady(seedHistory(state))
+    onReady(existing ? state : seedHistory(state))
   }
 
   return (
     <div className="onboard">
       <div className="card onboard-card stack">
-        <p className="kicker">{c.onboardingKicker}</p>
-        <h1 className="serif" style={{ margin: 0, fontSize: 48 }}>{c.onboardingTitle}</h1>
-        <p className="muted">{c.onboardingLead}</p>
+        <p className="kicker">{editing ? c.editMyPlan : c.onboardingKicker}</p>
+        <h1 className="serif" style={{ margin: 0, fontSize: 48 }}>{editing ? c.editMyPlan : c.onboardingTitle}</h1>
+        <p className="muted">{editing ? c.editPlanLead : c.onboardingLead}</p>
+        {editing && onCancel ? <button type="button" className="pill" onClick={onCancel}>{c.cancelEditPlan}</button> : null}
         <div className="top-actions">
           <button type="button" className={`lang ${lang === 'en' ? 'active' : ''}`} onClick={() => onLang('en')}>{c.english}</button>
           <button type="button" className={`lang ${lang === 'es' ? 'active' : ''}`} onClick={() => onLang('es')}>{c.spanish}</button>
@@ -213,28 +236,22 @@ export function Onboarding({
           )}
         </div>
 
+        {!editing && (
+          <>
         <hr style={{ border: 0, borderTop: '1px solid var(--line)' }} />
-        <div className="two">
-          <button type="button" className="pill" onClick={() => onReady(seedHistory(createSampleState(lang)))}>{c.quickStart}</button>
-          <a className="pill-dark" style={{ textAlign: 'center', textDecoration: 'none' }} href={claudeUrl(goalSettingPrompt(lang, 2027))} target="_blank" rel="noreferrer">{c.generateClaude}</a>
-        </div>
-        <p className="muted small">{c.generateHint}</p>
-        <label className="stack">
-          <span>{c.importExport}</span>
-          <textarea value={paste} onChange={(e) => setPaste(e.target.value)} placeholder={c.pasteJson} />
-        </label>
-        <div className="two">
-          <button type="button" className="pill" onClick={() => onImportText(paste)}>{c.importJson}</button>
-          <label className="pill" style={{ textAlign: 'center' }}>
-            {c.chooseFile}
-            <input type="file" accept="application/json,.json" hidden onChange={(e) => {
-              const file = e.target.files?.[0]
-              if (!file) return
-              file.text().then(onImportText)
-            }} />
-          </label>
-        </div>
-        <p className="muted small">{c.privacy} · <a href="/schema.json">{c.schemaLink}</a></p>
+        <button type="button" className="pill" onClick={() => onReady(seedHistory(createSampleState(lang)))}>{c.quickStart}</button>
+        <ClaudeFlow
+          lang={lang}
+          onImportText={onImportText}
+          onNotice={(message) => {
+            setNotice(message)
+            window.setTimeout(() => setNotice(''), 2400)
+          }}
+        />
+        {notice && <p className="muted small">{notice}</p>}
+          </>
+        )}
+        <p className="muted small">{c.privacy}</p>
       </div>
     </div>
   )

@@ -83,11 +83,34 @@ export function InfoTip({ text, label }: { text: string; label: string }) {
   )
 }
 
-export function CardTitle({ label, info, infoLabel }: { label: string; info: string; infoLabel: string }) {
+export function CardTitle({
+  label,
+  info,
+  infoLabel,
+  editLabel,
+  onEdit,
+}: {
+  label: string
+  info: string
+  infoLabel: string
+  editLabel?: string
+  onEdit?: () => void
+}) {
   return (
-    <p className="kicker card-title">
-      <span>{label}</span>
-      <InfoTip text={info} label={`${infoLabel}: ${label}`} />
-    </p>
+    <div className="section-head">
+      <p className="kicker card-title">
+        <span>{label}</span>
+        <InfoTip text={info} label={`${infoLabel}: ${label}`} />
+      </p>
+      {onEdit && editLabel ? (
+        <button type="button" className="edit-btn" onClick={onEdit}>
+          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+            <path d="M4 20h4l10.5-10.5-4-4L4 16v4Z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+            <path d="M13.2 6.8 17.2 10.8" fill="none" stroke="currentColor" strokeWidth="1.8" />
+          </svg>
+          <span>{editLabel}</span>
+        </button>
+      ) : null}
+    </div>
   )
 }
