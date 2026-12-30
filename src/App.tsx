@@ -743,33 +743,35 @@ function Settings({
   return (
     <div className="modal-back" onClick={onClose}>
       <div className="modal wide" onClick={(e) => e.stopPropagation()}>
-        <h2 className="title-with-info">{c.settings}<InfoTip text={c.info.importExport} label={`${c.infoLabel}: ${c.importExport}`} /></h2>
-        <label>{c.yourName}<input value={state.owner} onChange={(e) => patch((cur) => ({ ...cur, owner: e.target.value, persona: cur.persona === 'sample' ? 'custom' : cur.persona }))} /></label>
-        <label>{c.planYear}<input type="number" value={state.planYear} onChange={(e) => {
-          const year = Number(e.target.value) || state.planYear
-          patch((cur) => ({ ...cur, planYear: year, wordOfTheYear: { ...cur.wordOfTheYear, year } }))
-          toast(c.yearUpdated)
-        }} /></label>
-        <div className="top-actions">
-          <button type="button" className={`lang ${lang === 'en' ? 'active' : ''}`} onClick={() => onLang('en')}>{c.english}</button>
-          <button type="button" className={`lang ${lang === 'es' ? 'active' : ''}`} onClick={() => onLang('es')}>{c.spanish}</button>
+        <div className="modal-body">
+          <h2 className="title-with-info">{c.settings}<InfoTip text={c.info.importExport} label={`${c.infoLabel}: ${c.importExport}`} /></h2>
+          <label>{c.yourName}<input value={state.owner} onChange={(e) => patch((cur) => ({ ...cur, owner: e.target.value, persona: cur.persona === 'sample' ? 'custom' : cur.persona }))} /></label>
+          <label>{c.planYear}<input type="number" value={state.planYear} onChange={(e) => {
+            const year = Number(e.target.value) || state.planYear
+            patch((cur) => ({ ...cur, planYear: year, wordOfTheYear: { ...cur.wordOfTheYear, year } }))
+            toast(c.yearUpdated)
+          }} /></label>
+          <div className="top-actions">
+            <button type="button" className={`lang ${lang === 'en' ? 'active' : ''}`} onClick={() => onLang('en')}>{c.english}</button>
+            <button type="button" className={`lang ${lang === 'es' ? 'active' : ''}`} onClick={() => onLang('es')}>{c.spanish}</button>
+          </div>
+          <p className="muted small">{c.importHint}</p>
+          <textarea value={paste} onChange={(e) => setPaste(e.target.value)} placeholder={c.pasteJson} />
+          <div className="two">
+            <button type="button" className="pill-dark" onClick={() => onImportText(paste)}>{c.importJson}</button>
+            <button type="button" className="pill" onClick={() => downloadJson(state)}>{c.exportJson}</button>
+          </div>
+          <label className="pill">{c.chooseFile}
+            <input type="file" accept="application/json,.json" hidden onChange={(e) => {
+              const file = e.target.files?.[0]
+              if (file) file.text().then(onImportText)
+            }} />
+          </label>
+          <p className="muted small">{c.resetHistoryHint}</p>
+          <button type="button" className="pill" onClick={onResetHistory}>{c.resetHistory}</button>
+          <button type="button" className="pill" onClick={onReplay}>{c.replayIntro}</button>
+          <button type="button" className="pill" onClick={onClear}>{c.clearAll}</button>
         </div>
-        <p className="muted small">{c.importHint}</p>
-        <textarea value={paste} onChange={(e) => setPaste(e.target.value)} placeholder={c.pasteJson} />
-        <div className="two">
-          <button type="button" className="pill-dark" onClick={() => onImportText(paste)}>{c.importJson}</button>
-          <button type="button" className="pill" onClick={() => downloadJson(state)}>{c.exportJson}</button>
-        </div>
-        <label className="pill">{c.chooseFile}
-          <input type="file" accept="application/json,.json" hidden onChange={(e) => {
-            const file = e.target.files?.[0]
-            if (file) file.text().then(onImportText)
-          }} />
-        </label>
-        <p className="muted small">{c.resetHistoryHint}</p>
-        <button type="button" className="pill" onClick={onResetHistory}>{c.resetHistory}</button>
-        <button type="button" className="pill" onClick={onReplay}>{c.replayIntro}</button>
-        <button type="button" className="pill" onClick={onClear}>{c.clearAll}</button>
         <div className="modal-foot">
           <p className="muted small">{c.privacy} · <a href="/schema.json">{c.schemaLink}</a></p>
           <button type="button" className="pill-dark" onClick={onClose}>{c.close}</button>
