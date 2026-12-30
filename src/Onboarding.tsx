@@ -3,6 +3,7 @@ import { claudeUrl, goalSettingPrompt } from './claude'
 import { uid } from './dates'
 import { t } from './i18n'
 import { safeImageSrc } from './privacy'
+import { emptyFinances } from './finances'
 import { createSampleState } from './sample'
 import { seedHistory } from './seed'
 import type { DeptId, Lang, PlannerState, VisionImage } from './types'
@@ -45,6 +46,11 @@ export function Onboarding({
   const [url, setUrl] = useState('')
   const [paste, setPaste] = useState('')
   const [error, setError] = useState('')
+  const [cash, setCash] = useState('')
+  const [owed, setOwed] = useState('')
+  const [income, setIncome] = useState('')
+  const [expenses, setExpenses] = useState('')
+  const [gamePlan, setGamePlan] = useState('')
 
   function addUrl() {
     const src = safeImageSrc(url)
@@ -72,7 +78,7 @@ export function Onboarding({
     reader.readAsDataURL(file)
   }
 
-  function finish() {
+  function finish(skipFinances = false) {
     const sample = createSampleState(lang)
     const habitRows = habits.split('\n').map((line) => line.trim()).filter(Boolean)
     const state: PlannerState = {
@@ -113,6 +119,14 @@ export function Onboarding({
       planLog: {},
       checkIns: {},
       historySeeded: false,
+      finances: skipFinances ? emptyFinances() : {
+        ...emptyFinances(),
+        assets: cash.trim() ? [{ id: 'a-1', name: lang === 'es' ? 'Efectivo' : 'Cash', category: 'cash', value: Number(cash) || 0 }] : [],
+        liabilities: owed.trim() ? [{ id: 'l-1', name: lang === 'es' ? 'Deudas' : 'Debts', value: Number(owed) || 0 }] : [],
+        income: income.trim() ? [{ id: 'in-1', name: lang === 'es' ? 'Ingreso mensual' : 'Monthly income', amount: Number(income) || 0 }] : [],
+        expenses: expenses.trim() ? [{ id: 'ex-1', name: lang === 'es' ? 'Gastos del mes' : 'Monthly expenses', amount: Number(expenses) || 0 }] : [],
+        gamePlan: gamePlan.trim(),
+      },
     }
     onReady(seedHistory(state))
   }
@@ -127,7 +141,7 @@ export function Onboarding({
           <button type="button" className={`lang ${lang === 'en' ? 'active' : ''}`} onClick={() => onLang('en')}>{c.english}</button>
           <button type="button" className={`lang ${lang === 'es' ? 'active' : ''}`} onClick={() => onLang('es')}>{c.spanish}</button>
         </div>
-        <p className="steps">{c.step} {step + 1} {c.of} 5</p>
+        <p className="steps">{c.step} {step + 1} {c.of} 6</p>
 
         {step === 0 && (
           <label className="stack">
@@ -177,14 +191,25 @@ export function Onboarding({
             </div>
           </div>
         )}
+        {step === 5 && (
+          <div className="stack">
+            <p className="muted small">{c.financeStepHint}</p>
+            <label className="stack"><span>{c.startCash}</span><input type="number" value={cash} onChange={(e) => setCash(e.target.value)} /></label>
+            <label className="stack"><span>{c.startDebt}</span><input type="number" value={owed} onChange={(e) => setOwed(e.target.value)} /></label>
+            <label className="stack"><span>{c.startIncome}</span><input type="number" value={income} onChange={(e) => setIncome(e.target.value)} /></label>
+            <label className="stack"><span>{c.startExpenses}</span><input type="number" value={expenses} onChange={(e) => setExpenses(e.target.value)} /></label>
+            <label className="stack"><span>{c.gamePlan}</span><input value={gamePlan} onChange={(e) => setGamePlan(e.target.value)} placeholder={c.gamePlanHint} /></label>
+            <button type="button" className="pill" onClick={() => finish(true)}>{c.skipFinances}</button>
+          </div>
+        )}
 
         {error && <p className="muted">{error}</p>}
         <div className="row-actions" style={{ justifyContent: 'space-between' }}>
           <button type="button" className="pill" onClick={() => setStep((s) => Math.max(0, s - 1))} disabled={step === 0}>{c.back}</button>
-          {step < 4 ? (
+          {step < 5 ? (
             <button type="button" className="pill-dark" onClick={() => setStep((s) => s + 1)}>{c.continue}</button>
           ) : (
-            <button type="button" className="pill-dark" onClick={finish}>{c.finish}</button>
+            <button type="button" className="pill-dark" onClick={() => finish(false)}>{c.finish}</button>
           )}
         </div>
 

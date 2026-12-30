@@ -17,7 +17,7 @@ The public template never ships a private inventory. A generic sample persona is
 
 ## Money
 
-The app never displays currency amounts. Imported text is shown with currency figures redacted.
+The Finances tab stores and displays amounts in USD, formatted for English or Mexican Spanish. Hide amounts masks those figures as `••••` and is saved with the plan. Currency figures that appear in other imported plan text are still redacted.
 
 ## Legacy inventory (accepted)
 
@@ -112,6 +112,23 @@ Everything above, plus:
 | `historySeeded` | boolean | True when the 14-day chart history was generated |
 | goals | `{ id, title, department?, done }` | Export form of goal lists |
 | habits | includes `id` and `department` | Department drives the radar chart |
+| `finances` | object | Optional. Missing finances open empty. See below |
+
+### Finances
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `hideAmounts` | boolean | When true, the Finances tab masks amounts as `••••` |
+| `assets` | `{ id, name, category, value }[]` | `category` is `cash`, `investments`, `realEstate`, `business`, `vehicle`, or `other` |
+| `liabilities` | `{ id, name, value }[]` | Amounts owed |
+| `snapshots` | `{ month, assets, liabilities, netWorth }[]` | `month` is `YYYY-MM` |
+| `debts` | `{ id, name, balance, interestRate, minimumPayment, startingBalance }[]` | `interestRate` is a percent |
+| `payoffMethod` | `"snowball"` \| `"avalanche"` | Smallest balance first, or highest interest first |
+| `extraPayment` | number | Extra monthly amount applied after minimums |
+| `income` | `{ id, name, amount }[]` | Monthly income sources |
+| `expenses` | `{ id, name, amount }[]` | Monthly expenses, including giving and savings |
+| `goals` | `{ id, name, kind, targetAmount, currentAmount, dueDate }[]` | `kind` is `emergency`, `savings`, `investing`, `giving`, or `other`. `dueDate` is `YYYY-MM-DD` |
+| `gamePlan` | string | One-line money note |
 
 ## Claude ritual
 

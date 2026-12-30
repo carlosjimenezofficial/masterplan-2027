@@ -12,7 +12,69 @@ export type DeptId =
   | 'fun'
   | 'environment'
 
-export type TabId = 'overview' | 'week' | 'habits' | 'goals' | 'journal'
+export type TabId = 'overview' | 'week' | 'habits' | 'goals' | 'finances' | 'journal'
+
+export type AssetCategory = 'cash' | 'investments' | 'realEstate' | 'business' | 'vehicle' | 'other'
+export type PayoffMethod = 'snowball' | 'avalanche'
+export type FinanceGoalKind = 'emergency' | 'savings' | 'investing' | 'giving' | 'other'
+
+export interface FinanceAsset {
+  id: string
+  name: string
+  category: AssetCategory
+  value: number
+}
+
+export interface FinanceLiability {
+  id: string
+  name: string
+  value: number
+}
+
+export interface NetWorthSnapshot {
+  month: string
+  assets: number
+  liabilities: number
+  netWorth: number
+}
+
+export interface FinanceDebt {
+  id: string
+  name: string
+  balance: number
+  interestRate: number
+  minimumPayment: number
+  startingBalance: number
+}
+
+export interface CashFlowItem {
+  id: string
+  name: string
+  amount: number
+}
+
+export interface FinanceGoal {
+  id: string
+  name: string
+  kind: FinanceGoalKind
+  targetAmount: number
+  currentAmount: number
+  dueDate: string
+}
+
+export interface Finances {
+  hideAmounts: boolean
+  assets: FinanceAsset[]
+  liabilities: FinanceLiability[]
+  snapshots: NetWorthSnapshot[]
+  debts: FinanceDebt[]
+  payoffMethod: PayoffMethod
+  extraPayment: number
+  income: CashFlowItem[]
+  expenses: CashFlowItem[]
+  goals: FinanceGoal[]
+  gamePlan: string
+}
 
 export type Persona = 'sample' | 'custom' | 'imported'
 
@@ -120,6 +182,7 @@ export interface PlannerState {
     targetCount: number
     items: string[]
   }
+  finances: Finances
 }
 
 export const DEPT_IDS: DeptId[] = [

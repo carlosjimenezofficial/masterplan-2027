@@ -4,6 +4,7 @@ import { claudeUrl, monthlyReviewPrompt } from './claude'
 import { firstName, formatLongDate, greetingPeriod, isoDate, monthMatrix, uid, weekdayShort, weeksOfYear } from './dates'
 import { t } from './i18n'
 import { downloadJson, normalizeImport } from './importExport'
+import { FinancesView } from './FinancesView'
 import { CardTitle, InfoTip } from './InfoTip'
 import { Intro } from './Intro'
 import { Onboarding } from './Onboarding'
@@ -28,7 +29,7 @@ import { clearState, loadState, saveState } from './storage'
 import type { Lang, PlannerState, TabId } from './types'
 import { DEPT_IDS } from './types'
 
-const TABS: TabId[] = ['overview', 'week', 'habits', 'goals', 'journal']
+const TABS: TabId[] = ['overview', 'week', 'habits', 'goals', 'finances', 'journal']
 const LINE_COLORS = ['#C9A227', '#8C6A3D', '#C9844A', '#6E7F62', '#7A5C6E', '#4F5D73', '#A65D4E', '#3F6F78', '#8A5A44', '#6B5B8C', '#C46B4A']
 
 function greeting(lang: Lang, owner: string) {
@@ -191,6 +192,7 @@ export default function App() {
           patch={patch}
         />
       )}
+      {tab === 'finances' && <FinancesView state={state} lang={lang} patch={patch} />}
       {tab === 'journal' && <JournalView state={state} lang={lang} patch={patch} />}
 
       {settings && (

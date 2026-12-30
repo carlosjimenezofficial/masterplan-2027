@@ -653,6 +653,57 @@ progress::-moz-progress-bar { background: var(--gold); }
 .section-title h2 { margin: 0; font-size: 32px; }
 a { color: var(--gold-deep); }
 
+.finances .finance-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 8px 0 14px;
+}
+.finance-stats div {
+  background: #fbf7f1;
+  border-radius: 14px;
+  padding: 10px 12px;
+}
+.finance-stats span { display: block; color: var(--muted); font-size: 12px; }
+.finance-stats strong { font-family: var(--serif); font-size: 24px; }
+.finance-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(90px, 0.7fr) auto;
+  gap: 8px;
+  margin-bottom: 8px;
+  align-items: center;
+}
+.asset-row { grid-template-columns: minmax(0, 1.2fr) minmax(110px, 0.8fr) minmax(80px, 0.6fr) auto; }
+.debt-row { grid-template-columns: minmax(0, 1.3fr) repeat(3, minmax(70px, 0.6fr)) auto; align-items: end; }
+.debt-row label { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
+.snapshot-row, .payoff-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: end;
+  margin: 12px 0;
+}
+.payoff-controls label { display: grid; gap: 4px; min-width: 180px; flex: 1; }
+.payoff-order { margin: 0 0 12px; padding-left: 20px; }
+.finance-goals { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 12px; }
+.finance-goal {
+  background: #fbf7f1;
+  border-radius: 16px;
+  padding: 12px;
+  display: grid;
+  gap: 8px;
+}
+.finance-goal label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+.hide-amounts {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: auto;
+  border-radius: 999px;
+  padding: 8px 12px;
+}
+.icon-btn { width: auto; height: auto; }
+
 @media (max-width: 980px) {
   .hero-row, .overview-main, .grid-2, .grid-3, .grid-4, .goals-layout, .dept-grid, .vision-grid, .vision-form, .two, .habit-line {
     grid-template-columns: 1fr;
@@ -673,6 +724,7 @@ a { color: var(--gold-deep); }
   }
   .tabs button { padding: 8px 10px; font-size: 13px; }
   .brand strong { font-size: 20px; }
+  .finance-stats, .finance-goals, .finance-row, .asset-row, .debt-row { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

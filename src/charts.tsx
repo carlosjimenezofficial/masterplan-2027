@@ -15,7 +15,7 @@ const GOLD = '#C9A227'
 const INK = '#1C1915'
 const SAND = '#E7D7BE'
 
-export function ProgressRing({ value, label }: { value: number; label: string }) {
+export function ProgressRing({ value, label, display }: { value: number; label: string; display?: string }) {
   const r = 54
   const c = 2 * Math.PI * r
   const offset = c - (Math.max(0, Math.min(100, value)) / 100) * c
@@ -33,7 +33,7 @@ export function ProgressRing({ value, label }: { value: number; label: string })
         />
       </svg>
       <div className="ring-label">
-        <strong>{value}%</strong>
+        <strong>{display ?? `${value}%`}</strong>
         <span>{label}</span>
       </div>
     </div>

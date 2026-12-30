@@ -1,6 +1,6 @@
 # Inventory of Your Life
 
-A bilingual 2027 life planner (English and Mexican Spanish) for goals, habits, vision, journal, and a monthly review. The Spanish name is Inventario de tu vida. Everything stays in the browser.
+A bilingual 2027 life planner (English and Mexican Spanish) for goals, habits, vision, finances, journal, and a monthly review. The Spanish name is Inventario de tu vida. Everything stays in the browser.
 
 ## Run
 
@@ -21,4 +21,5 @@ Schema: [docs/JSON_SCHEMA.md](docs/JSON_SCHEMA.md)
 
 - No accounts and no server storage.
 - The public app ships a generic sample persona, not a private inventory.
-- Currency amounts are never displayed.
+- Finances stay in this browser and can be masked with Hide amounts.
+- Currency figures in other imported plan text are redacted.

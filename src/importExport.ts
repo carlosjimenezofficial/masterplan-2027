@@ -1,4 +1,5 @@
 import { uid } from './dates'
+import { ensureFinances } from './finances'
 import { seedHistory } from './seed'
 import type {
   DeptId,
@@ -336,13 +337,14 @@ export function normalizeImport(raw: unknown, language: Lang = 'en'): PlannerSta
       targetCount: quarterlyHabits ? asNumber(quarterlyHabits.targetCount, 0) : 0,
       items: quarterlyHabits ? asStringArray(quarterlyHabits.items) : [],
     },
+    finances: ensureFinances(rec.finances),
   }
 
   // Legacy inventory files describe an earlier plan year. The app opens on 2027 unless the user edits it.
   if (rec.schemaVersion !== 1) state.planYear = 2027
   state.wordOfTheYear.year = state.planYear
 
-  return seedHistory(ensureWheel(state, rec.wheelScores))
+  return seedHistory({ ...ensureWheel(state, rec.wheelScores), finances: ensureFinances(rec.finances) })
 }
 
 export function ensureWheel(state: PlannerState, incoming?: unknown): PlannerState {

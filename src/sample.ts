@@ -1,3 +1,4 @@
+import { sampleFinances } from './finances'
 import type { DeptId, Habit, Lang, PlannerState } from './types'
 import { DEPT_IDS } from './types'
 
@@ -264,6 +265,7 @@ export function createSampleState(lang: Lang, planYear = 2027): PlannerState {
     })),
     historySeeded: false,
     quarterlyWinningHabits: { targetCount: s.quarterlyHabits.length, items: s.quarterlyHabits },
+    finances: sampleFinances(lang),
   }
 }
 
@@ -280,5 +282,6 @@ export function relocalizeSample(state: PlannerState, lang: Lang): PlannerState 
     historySeeded: state.historySeeded,
     visionImages: keptImages.length ? [...next.visionImages, ...keptImages] : next.visionImages,
     journal: state.journal.length && state.persona === 'sample' ? next.journal : state.journal,
+    finances: { ...next.finances, hideAmounts: state.finances?.hideAmounts ?? false },
   }
 }

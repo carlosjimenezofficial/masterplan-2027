@@ -35,7 +35,21 @@
     "planLog",
     "checkIns",
     "journal",
-    "historySeeded"
+    "historySeeded",
+    "finances"
   ],
+  "finances": {
+    "hideAmounts": "boolean",
+    "assets": "[{ id, name, category, value }]",
+    "liabilities": "[{ id, name, value }]",
+    "snapshots": "[{ month, assets, liabilities, netWorth }]",
+    "debts": "[{ id, name, balance, interestRate, minimumPayment, startingBalance }]",
+    "payoffMethod": "snowball | avalanche",
+    "extraPayment": "number",
+    "income": "[{ id, name, amount }]",
+    "expenses": "[{ id, name, amount }]",
+    "goals": "[{ id, name, kind, targetAmount, currentAmount, dueDate }]",
+    "gamePlan": "string"
+  },
   "docs": "/docs are in the repository at docs/JSON_SCHEMA.md"
 }
