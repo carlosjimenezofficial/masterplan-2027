@@ -338,6 +338,7 @@ function Overview({
                   max={10}
                   value={score.score}
                   aria-label={`${c.wheelScore} ${c.departments[score.id]}`}
+                  style={{ ['--range-fill' as string]: `${((score.score - 1) / 9) * 100}%` }}
                   onChange={(event) => patch((cur) => ({
                     ...cur,
                     wheelScores: { ...cur.wheelScores, [score.id]: Number(event.target.value) },
@@ -712,7 +713,7 @@ function CheckInModal({
     <div className="modal-back" onClick={onClose}>
       <div className="modal" onClick={(e) => e.stopPropagation()}>
         <h2>{c.checkIn}</h2>
-        <label>{c.energyLabel}<input type="range" min={1} max={10} value={energy} onChange={(e) => setEnergy(Number(e.target.value))} /></label>
+        <label>{c.energyLabel}<input type="range" min={1} max={10} value={energy} style={{ ['--range-fill' as string]: `${((energy - 1) / 9) * 100}%` }} onChange={(e) => setEnergy(Number(e.target.value))} /></label>
         <label>{c.moodLabel}<input value={mood} onChange={(e) => setMood(e.target.value)} /></label>
         <label>{c.noteLabel}<input value={note} onChange={(e) => setNote(e.target.value)} /></label>
         <div className="row-actions">
