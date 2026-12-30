@@ -103,7 +103,7 @@ Everything above, plus:
 | `language` | `"en"` \| `"es"` | UI language |
 | `persona` | `"sample"` \| `"custom"` \| `"imported"` | Sample plans can switch language |
 | `feelings` | string[] | Words for the year wheel |
-| `wheelScores` | `{ [departmentId]: number }` | Self-rating from 1 to 10 for each Wheel of Life area |
+| `wheelScores` | `{ [departmentId]: number \| null }` | Self-rating from 1 to 10 for each Wheel of Life area. Use `null` when an area does not apply, for example `"partner": null`. Import also accepts `"N/A"` and `{ "na": true }`. N/A areas stay on the wheel and are left out of the balance. |
 | `visionImages` | `{ id, board, src, caption }[]` | `src` is an https URL or a local `data:image` URL |
 | `habitLog` | `{ [date]: { [habitId]: boolean } }` | Dates are `YYYY-MM-DD` |
 | `planLog` | `{ [date]: { [itemId]: boolean } }` | Daily non-negotiable checks |

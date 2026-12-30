@@ -67,26 +67,27 @@ export function energyAverage(state: PlannerState): number {
   return Math.round((values.reduce((a, b) => a + b, 0) / values.length) * 10)
 }
 
-export function departmentScores(state: PlannerState): { id: DeptId; value: number; score: number }[] {
+export function departmentScores(state: PlannerState): { id: DeptId; value: number; score: number | null; na: boolean }[] {
   return DEPT_IDS.map((id) => {
     const stored = state.wheelScores?.[id]
+    if (stored === null) return { id, score: null, value: 0, na: true }
     if (typeof stored === 'number' && Number.isFinite(stored)) {
       const score = Math.max(1, Math.min(10, Math.round(stored)))
-      return { id, score, value: score * 10 }
+      return { id, score, value: score * 10, na: false }
     }
     const habits = state.habits.filter((h) => h.department === id)
     const goals = [
       ...(state.departments.find((d) => d.id === id)?.goals ?? []),
       ...state.yearlyGoals.filter((g) => g.department === id),
     ]
-    if (!habits.length && !goals.length) return { id, score: 6, value: 60 }
+    if (!habits.length && !goals.length) return { id, score: 6, value: 60, na: false }
     const habitScore = habits.length
       ? habits.reduce((sum, h) => sum + habitConsistency(state, h.id), 0) / habits.length
       : 0
     const goalScore = goals.length ? (goals.filter((g) => g.done).length / goals.length) * 100 : 0
     const value = Math.round(habitScore * 0.7 + goalScore * 0.3 + (habits.length ? 8 : 0))
     const clamped = Math.max(10, Math.min(100, value))
-    return { id, score: Math.max(1, Math.min(10, Math.round(clamped / 10))), value: clamped }
+    return { id, score: Math.max(1, Math.min(10, Math.round(clamped / 10))), value: clamped, na: false }
   })
 }
 

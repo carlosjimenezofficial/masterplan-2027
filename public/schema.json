@@ -6,7 +6,7 @@
   "accepts": ["legacy inventory", "masterplan export"],
   "requiredForImport": ["departments or habits or yearlyGoals or wordOfTheYear"],
   "departmentIds": ["spiritual", "health", "family", "partner", "friends", "business", "money", "growth", "fun", "environment"],
-  "wheelScores": "1 to 10 for each department id",
+  "wheelScores": "1 to 10 for each department id, or null / \"N/A\" / { \"na\": true } when an area does not apply",
   "exportFields": [
     "schemaVersion",
     "title",

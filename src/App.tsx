@@ -10,6 +10,8 @@ import { PlanLoad } from './PlanLoad'
 import { FinancesView } from './FinancesView'
 import { CardTitle, InfoTip } from './InfoTip'
 import { EditButton } from './EditUi'
+import { WheelScoreControl } from './WheelScoreControl'
+import { setWheelScore, wheelBalance } from './wheelScore'
 import {
   DeptGoalsEditor,
   GoalListEditor,
@@ -400,26 +402,19 @@ function Overview({
         </section>
         <section className="card">
           <CardTitle label={c.lifeBalance} info={c.info.wheel} infoLabel={c.infoLabel} editLabel={c.edit} onEdit={() => setEditing('wheel')} />
-          <RadarChart axes={scores.map((s) => ({ ...s, label: c.departments[s.id] }))} />
+          <RadarChart axes={scores.map((s) => ({ ...s, label: s.na ? `${c.departments[s.id]} · ${c.notApplicable}` : c.departments[s.id] }))} />
           <p className="muted small">{c.wheelHint}</p>
+          {wheelBalance(scores) != null ? <p className="muted small">{c.wheelBalance}: {wheelBalance(scores)}</p> : null}
           <div className="wheel-scores">
             {scores.map((score) => (
-              <label key={score.id}>
-                <span>{c.departments[score.id]}</span>
-                <input
-                  type="range"
-                  min={1}
-                  max={10}
-                  value={score.score}
-                  aria-label={`${c.wheelScore} ${c.departments[score.id]}`}
-                  style={{ ['--range-fill' as string]: `${((score.score - 1) / 9) * 100}%` }}
-                  onChange={(event) => patch((cur) => ({
-                    ...cur,
-                    wheelScores: { ...cur.wheelScores, [score.id]: Number(event.target.value) },
-                  }))}
-                />
-                <b>{score.score}</b>
-              </label>
+              <WheelScoreControl
+                key={score.id}
+                lang={lang}
+                id={score.id}
+                label={c.departments[score.id]}
+                value={score.na ? null : score.score}
+                onChange={(value) => patch((cur) => setWheelScore(cur, score.id, value))}
+              />
             ))}
           </div>
         </section>
@@ -663,6 +658,7 @@ function GoalsView({
   const goalCount = state.departments.reduce((sum, d) => sum + d.goals.length, 0) + state.yearlyGoals.length
   const [editing, setEditing] = useState<string | null>(null)
   const mark = (updater: (current: PlannerState) => PlannerState) => patch((cur) => ({ ...updater(cur), persona: cur.persona === 'sample' ? 'custom' : cur.persona }))
+  const areaScores = departmentScores(state)
 
   function toggleGoal(list: 'yearlyGoals' | 'monthlyGoals', id: string) {
     patch((cur) => ({ ...cur, [list]: cur[list].map((g) => g.id === id ? { ...g, done: !g.done } : g) }))
@@ -705,6 +701,18 @@ function GoalsView({
             <div className="section-head">
               <p className="kicker">{c.departments[dept.id]}</p>
               <EditButton label={c.edit} onClick={() => setEditing(`dept:${dept.id}`)} />
+            </div>
+            <div className="dept-score">
+              <WheelScoreControl
+                lang={lang}
+                id={dept.id}
+                label={c.departments[dept.id]}
+                value={(() => {
+                  const score = areaScores.find((item) => item.id === dept.id)
+                  return score?.na ? null : score?.score
+                })()}
+                onChange={(value) => patch((cur) => setWheelScore(cur, dept.id, value))}
+              />
             </div>
             <ul className="check-list">
               {dept.goals.map((goal) => (

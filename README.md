@@ -17,6 +17,18 @@ npm run dev
 
 Plan file format: [docs/JSON_SCHEMA.md](docs/JSON_SCHEMA.md)
 
+## Wheel of Life N/A
+
+A Wheel of Life area can be marked N/A when it does not apply. In a plan file, set that area in `wheelScores` to `null`:
+
+```json
+"wheelScores": {
+  "partner": null
+}
+```
+
+`partner` is the Partner/Spouse area. Import also accepts `"N/A"` and `{ "na": true }` for the same meaning. The app saves N/A as `null`.
+
 ## Private link import
 
 A plan can be loaded from a URL hash. The hash stays in the browser and is never sent to a server. After the app reads it, the hash is removed from the address bar with `history.replaceState`.

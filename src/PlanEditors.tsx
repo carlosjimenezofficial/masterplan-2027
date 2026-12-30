@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { EditModal, GoalLinesEditor, HabitEditor, linesToList, listToLines } from './EditUi'
 import { t } from './i18n'
+import { WheelScoreControl } from './WheelScoreControl'
 import type { DeptId, GoalItem, Habit, Lang, PlannerState, QuarterlyGoal } from './types'
+import { departmentScores } from './stats'
 
 type Patch = (updater: (current: PlannerState) => PlannerState) => void
 
@@ -111,7 +113,14 @@ export function WheelEditor({
   lang, state, onClose, patch,
 }: { lang: Lang; state: PlannerState; onClose: () => void; patch: Patch }) {
   const c = t(lang)
-  const [scores, setScores] = useState(state.wheelScores)
+  const live = departmentScores(state)
+  const [scores, setScores] = useState(() => {
+    const next = { ...state.wheelScores }
+    live.forEach((item) => {
+      if (!(item.id in next)) next[item.id] = item.na ? null : item.score
+    })
+    return next
+  })
   return (
     <EditModal title={c.lifeBalance} lang={lang} onCancel={onClose} onSave={() => {
       patch((cur) => markCustom({ ...cur, wheelScores: scores }))
@@ -119,17 +128,15 @@ export function WheelEditor({
     }}>
       <div className="wheel-scores">
         {state.departments.map((dept) => (
-          <label key={dept.id}>
-            <span>{c.departments[dept.id]}</span>
-            <input
-              type="range"
-              min={1}
-              max={10}
-              value={scores[dept.id] ?? 6}
-              onChange={(e) => setScores({ ...scores, [dept.id]: Number(e.target.value) })}
-            />
-            <b>{scores[dept.id] ?? 6}</b>
-          </label>
+          <WheelScoreControl
+            key={dept.id}
+            lang={lang}
+            id={dept.id}
+            label={c.departments[dept.id]}
+            value={scores[dept.id]}
+            fallback={live.find((item) => item.id === dept.id)?.score ?? 6}
+            onChange={(value) => setScores({ ...scores, [dept.id]: value })}
+          />
         ))}
       </div>
     </EditModal>
