@@ -668,6 +668,39 @@ progress::-moz-progress-bar { background: var(--gold); }
 }
 .small { font-size: 13px; }
 .section-title { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 8px 0 12px; }
+.section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.section-head .kicker, .section-head h2 { margin: 0; }
+.section-head-actions { display: flex; align-items: center; gap: 8px; }
+.edit-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid #e0c27a;
+  background: #f8efd4;
+  color: #7a6110;
+  border-radius: 999px;
+  padding: 6px 10px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.edit-row, .habit-edit {
+  display: grid;
+  gap: 8px;
+}
+.edit-row { grid-template-columns: 1fr auto auto; align-items: center; }
+.habit-edit {
+  grid-template-columns: 1.4fr 80px 1fr;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.habit-edit .row-actions { grid-column: 1 / -1; justify-content: flex-start; }
 .section-title h2 { margin: 0; font-size: 32px; }
 a { color: var(--gold-deep); }
 

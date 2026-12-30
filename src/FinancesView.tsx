@@ -1,5 +1,6 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { CardTitle } from './InfoTip'
+import { EditButton } from './EditUi'
 import { ProgressRing } from './charts'
 import { uid } from './dates'
 import {
@@ -61,9 +62,27 @@ export function FinancesView({
     () => payoffPlan(finances.debts, finances.payoffMethod, finances.extraPayment),
     [finances.debts, finances.payoffMethod, finances.extraPayment],
   )
+  const [editing, setEditing] = useState(false)
+  const [snapshot, setSnapshot] = useState<Finances | null>(null)
+
+  function startEdit() {
+    setSnapshot(finances)
+    setEditing(true)
+  }
+
+  function cancelEdit() {
+    if (snapshot) patch((cur) => ({ ...cur, finances: snapshot }))
+    setSnapshot(null)
+    setEditing(false)
+  }
+
+  function saveEdit() {
+    setSnapshot(null)
+    setEditing(false)
+  }
 
   function update(next: (current: Finances) => Finances) {
-    patch((cur) => ({ ...cur, finances: next(cur.finances) }))
+    patch((cur) => ({ ...cur, persona: cur.persona === 'sample' ? 'custom' : cur.persona, finances: next(cur.finances) }))
   }
 
   function saveSnapshot() {
@@ -79,20 +98,32 @@ export function FinancesView({
     <div className="stack finances">
       <div className="section-title">
         <h2>{c.tabs.finances}</h2>
-        <button
-          type="button"
-          className="icon-btn hide-amounts"
-          aria-pressed={hidden}
-          aria-label={hidden ? c.showAmounts : c.hideAmounts}
-          onClick={() => update((cur) => ({ ...cur, hideAmounts: !cur.hideAmounts }))}
-        >
-          <EyeIcon off={hidden} />
-          <span>{hidden ? c.showAmounts : c.hideAmounts}</span>
-        </button>
+        <div className="section-head-actions">
+          <button
+            type="button"
+            className="icon-btn hide-amounts"
+            aria-pressed={hidden}
+            aria-label={hidden ? c.showAmounts : c.hideAmounts}
+            onClick={() => update((cur) => ({ ...cur, hideAmounts: !cur.hideAmounts }))}
+          >
+            <EyeIcon off={hidden} />
+            <span>{hidden ? c.showAmounts : c.hideAmounts}</span>
+          </button>
+          <EditButton label={c.edit} onClick={startEdit} />
+        </div>
       </div>
+      {editing && (
+        <div className="banner">
+          <span>{c.financeEditLead}</span>
+          <div className="row-actions">
+            <button type="button" className="pill" onClick={cancelEdit}>{c.cancel}</button>
+            <button type="button" className="pill-dark" onClick={saveEdit}>{c.save}</button>
+          </div>
+        </div>
+      )}
 
       <section className="card">
-        <CardTitle label={c.gamePlan} info={c.info.gamePlan} infoLabel={c.infoLabel} />
+        <CardTitle label={c.gamePlan} info={c.info.gamePlan} infoLabel={c.infoLabel} editLabel={c.edit} onEdit={startEdit} />
         <input
           value={finances.gamePlan}
           maxLength={140}
@@ -103,7 +134,7 @@ export function FinancesView({
       </section>
 
       <section className="card">
-        <CardTitle label={c.netWorth} info={c.info.netWorth} infoLabel={c.infoLabel} />
+        <CardTitle label={c.netWorth} info={c.info.netWorth} infoLabel={c.infoLabel} editLabel={c.edit} onEdit={startEdit} />
         <div className="finance-stats">
           <div><span>{c.assets}</span><strong>{money(totals.assets, lang, hidden)}</strong></div>
           <div><span>{c.liabilities}</span><strong>{money(totals.liabilities, lang, hidden)}</strong></div>
@@ -171,7 +202,7 @@ export function FinancesView({
       </section>
 
       <section className="card" id="payoff-plan">
-        <CardTitle label={c.debtsPayoff} info={c.info.debts} infoLabel={c.infoLabel} />
+        <CardTitle label={c.debtsPayoff} info={c.info.debts} infoLabel={c.infoLabel} editLabel={c.edit} onEdit={startEdit} />
         {finances.debts.map((debt) => (
           <div className="finance-row debt-row" key={debt.id}>
             <label>{c.itemName}<input value={debt.name} onChange={(event) => update((cur) => ({
@@ -224,7 +255,7 @@ export function FinancesView({
       </section>
 
       <section className="card">
-        <CardTitle label={c.cashFlow} info={c.info.cashFlow} infoLabel={c.infoLabel} />
+        <CardTitle label={c.cashFlow} info={c.info.cashFlow} infoLabel={c.infoLabel} editLabel={c.edit} onEdit={startEdit} />
         <div className="grid-2">
           <CashList title={c.income} items={finances.income} hidden={hidden} addLabel={c.newIncome} onChange={(income) => update((cur) => ({ ...cur, income }))} removeLabel={c.remove} nameLabel={c.itemName} amountLabel={c.amount} addText={c.add} />
           <CashList title={c.expenses} items={finances.expenses} hidden={hidden} addLabel={c.newExpense} onChange={(expenses) => update((cur) => ({ ...cur, expenses }))} removeLabel={c.remove} nameLabel={c.itemName} amountLabel={c.amount} addText={c.add} />
@@ -236,7 +267,7 @@ export function FinancesView({
       </section>
 
       <section className="card">
-        <CardTitle label={c.financeGoals} info={c.info.financeGoals} infoLabel={c.infoLabel} />
+        <CardTitle label={c.financeGoals} info={c.info.financeGoals} infoLabel={c.infoLabel} editLabel={c.edit} onEdit={startEdit} />
         <div className="finance-goals">
           {finances.goals.map((goal) => {
             const percent = goalPercent(goal)
