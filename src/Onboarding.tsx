@@ -10,11 +10,15 @@ import { DEPT_IDS } from './types'
 
 const emptyDepts = (): Record<DeptId, string> => ({
   spiritual: '',
-  mental: '',
-  physical: '',
-  emotional: '',
+  health: '',
+  family: '',
+  partner: '',
+  friends: '',
   business: '',
-  impact: '',
+  money: '',
+  growth: '',
+  fun: '',
+  environment: '',
 })
 
 export function Onboarding({

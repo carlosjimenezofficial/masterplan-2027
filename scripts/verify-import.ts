@@ -13,7 +13,7 @@ const state = normalizeImport(raw, 'en')
 const checks: [string, boolean][] = [
   ['owner', Boolean(state.owner)],
   ['planYear 2027', state.planYear === 2027],
-  ['six departments', state.departments.length === 6],
+  ['ten wheel categories', state.departments.length === 10],
   ['department goals', state.departments.some((d) => d.goals.length > 0)],
   ['habits', state.habits.length > 0],
   ['daily plan', state.dailyNonNegotiables.length > 0],

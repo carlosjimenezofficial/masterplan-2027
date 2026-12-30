@@ -2,11 +2,15 @@ export type Lang = 'en' | 'es'
 
 export type DeptId =
   | 'spiritual'
-  | 'mental'
-  | 'physical'
-  | 'emotional'
+  | 'health'
+  | 'family'
+  | 'partner'
+  | 'friends'
   | 'business'
-  | 'impact'
+  | 'money'
+  | 'growth'
+  | 'fun'
+  | 'environment'
 
 export type TabId = 'overview' | 'week' | 'habits' | 'goals' | 'journal'
 
@@ -106,6 +110,7 @@ export interface PlannerState {
     items: string[]
   }
   feelings: string[]
+  wheelScores: Partial<Record<DeptId, number>>
   habitLog: Record<string, Record<string, boolean>>
   planLog: Record<string, Record<string, boolean>>
   checkIns: Record<string, CheckIn>
@@ -119,11 +124,15 @@ export interface PlannerState {
 
 export const DEPT_IDS: DeptId[] = [
   'spiritual',
-  'mental',
-  'physical',
-  'emotional',
+  'health',
+  'family',
+  'partner',
+  'friends',
   'business',
-  'impact',
+  'money',
+  'growth',
+  'fun',
+  'environment',
 ]
 
 export const STORAGE_KEY = 'masterplan-2027-v1'

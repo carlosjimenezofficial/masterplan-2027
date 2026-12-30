@@ -30,6 +30,7 @@ type SampleCopy = {
   feelings: string[]
   journal: { title: string; body: string }[]
   quarterlyHabits: string[]
+  wheelScores: Record<DeptId, number>
 }
 
 const EN: SampleCopy = {
@@ -45,17 +46,21 @@ const EN: SampleCopy = {
   misogiDesc: 'One hard, joyful challenge that asks for endurance and hospitality.',
   departments: {
     spiritual: ['Keep a morning hour of prayer and Scripture', 'Serve at church twice a month'],
-    mental: ['Read twelve books', 'Protect one deep-work block each weekday'],
-    physical: ['Train four days a week', 'Walk after dinner most nights'],
-    emotional: ['Tell the truth sooner', 'Keep a weekly unhurried conversation with family'],
+    health: ['Train four days a week', 'Walk after dinner most nights'],
+    family: ['Call my parents every Sunday', 'Host one family dinner a month'],
+    partner: ['Keep one unhurried evening for the people closest to me', 'Write one honest note each week'],
+    friends: ['Share a meal with a friend each week', 'Check on one friend who has gone quiet'],
     business: ['Ship one offer that helps local founders', 'Keep Fridays for follow-up and care'],
-    impact: ['Mentor two young leaders', 'Give one Saturday a month to the neighborhood'],
+    money: ['Review the week without chasing more', 'Give generously and stay steady'],
+    growth: ['Read twelve books', 'Protect one deep-work block each weekday'],
+    fun: ['Take one small adventure each month', 'Keep one evening free for play'],
+    environment: ['Keep the home ready for people to gather', 'Take one slow morning outside each week'],
   },
   yearly: [
     { title: 'Become consistent in prayer, training, and rest', department: 'spiritual' },
-    { title: 'Run the trail half marathon', department: 'physical' },
+    { title: 'Run the trail half marathon', department: 'health' },
     { title: 'Launch a simple coaching offer for first-time founders', department: 'business' },
-    { title: 'Host twelve neighbor dinners', department: 'impact' },
+    { title: 'Host twelve neighbor dinners', department: 'friends' },
   ],
   quarterly: [
     { quarter: 'Q1', title: 'Build the morning rhythm and a training base' },
@@ -67,16 +72,21 @@ const EN: SampleCopy = {
   weekly: ['Train four times', 'Call family', 'Plan the week on Sunday evening'],
   daily: ['Morning prayer', 'Train or walk', 'Eat a real meal without the phone', 'Write three lines in the journal'],
   habits: [
-    { name: 'Wake with the alarm', frequency: 'daily', target: 90, department: 'physical' },
+    { name: 'Wake with the alarm', frequency: 'daily', target: 90, department: 'health' },
     { name: 'Quiet time', frequency: 'daily', target: 100, department: 'spiritual' },
-    { name: 'Train', frequency: 'daily', target: 80, department: 'physical' },
-    { name: 'Journal', frequency: 'daily', target: 90, department: 'emotional' },
-    { name: 'Read 20 minutes', frequency: 'daily', target: 85, department: 'mental' },
-    { name: 'Phone down at dinner', frequency: 'daily', target: 80, department: 'emotional' },
+    { name: 'Train', frequency: 'daily', target: 80, department: 'health' },
+    { name: 'Journal', frequency: 'daily', target: 90, department: 'growth' },
+    { name: 'Read 20 minutes', frequency: 'daily', target: 85, department: 'growth' },
+    { name: 'Phone down at dinner', frequency: 'daily', target: 80, department: 'environment' },
     { name: 'Plan tomorrow', frequency: 'daily', target: 85, department: 'business' },
-    { name: 'Encourage someone', frequency: 'daily', target: 75, department: 'impact' },
-    { name: 'Call family', frequency: 'weekly', target: 90, department: 'emotional' },
+    { name: 'Encourage someone', frequency: 'daily', target: 75, department: 'friends' },
+    { name: 'Call family', frequency: 'weekly', target: 90, department: 'family' },
     { name: 'Sabbath rest', frequency: 'weekly', target: 80, department: 'spiritual' },
+    { name: 'Unhurried evening', frequency: 'weekly', target: 80, department: 'partner' },
+    { name: 'Share a meal with a friend', frequency: 'weekly', target: 75, department: 'friends' },
+    { name: 'One free evening', frequency: 'weekly', target: 70, department: 'fun' },
+    { name: 'Review the week', frequency: 'weekly', target: 85, department: 'money' },
+    { name: 'Tidy the shared spaces', frequency: 'weekly', target: 80, department: 'environment' },
   ],
   boundaries: ['No new projects before the current offer is steady', 'No meetings without a purpose', 'Evenings belong to rest and people'],
   affirmations: [
@@ -100,7 +110,8 @@ const EN: SampleCopy = {
     { title: 'The year starts in the morning', body: 'I want 2027 to feel unhurried and brave. Today I kept the quiet hour and trained before the day got loud.' },
     { title: 'A smaller yes', body: 'Said no to a shiny idea. The boundary felt like relief.' },
   ],
-  quarterlyHabits: ['Take one silent morning each quarter', 'Write a letter to someone who shaped me', 'Review the six departments with my group'],
+  quarterlyHabits: ['Take one silent morning each quarter', 'Write a letter to someone who shaped me', 'Review the Wheel of Life with my group'],
+  wheelScores: { spiritual: 7, health: 8, family: 7, partner: 5, friends: 7, business: 6, money: 6, growth: 7, fun: 5, environment: 6 },
 }
 
 const ES: SampleCopy = {
@@ -116,17 +127,21 @@ const ES: SampleCopy = {
   misogiDesc: 'Un reto difícil y alegre que pide aguante y hospitalidad.',
   departments: {
     spiritual: ['Guardar una hora de oración y Escritura en la mañana', 'Servir en la iglesia dos veces al mes'],
-    mental: ['Leer doce libros', 'Proteger un bloque de trabajo profundo cada día hábil'],
-    physical: ['Entrenar cuatro días a la semana', 'Caminar después de cenar casi todas las noches'],
-    emotional: ['Decir la verdad más pronto', 'Tener una conversación sin prisa con mi familia cada semana'],
+    health: ['Entrenar cuatro días a la semana', 'Caminar después de cenar casi todas las noches'],
+    family: ['Llamar a mis papás cada domingo', 'Organizar una cena familiar al mes'],
+    partner: ['Guardar una noche sin prisa para la gente más cercana', 'Escribir una nota honesta cada semana'],
+    friends: ['Compartir una comida con una amistad cada semana', 'Buscar a una amistad que se ha alejado'],
     business: ['Lanzar una oferta que ayude a fundadores locales', 'Dejar los viernes para seguimiento y cuidado'],
-    impact: ['Acompañar a dos líderes jóvenes', 'Dar un sábado al mes al barrio'],
+    money: ['Revisar la semana sin perseguir de más', 'Dar con generosidad y mantenerme firme'],
+    growth: ['Leer doce libros', 'Proteger un bloque de trabajo profundo cada día hábil'],
+    fun: ['Hacer una aventura pequeña cada mes', 'Dejar una noche libre para jugar'],
+    environment: ['Tener la casa lista para recibir gente', 'Tomar una mañana lenta afuera cada semana'],
   },
   yearly: [
     { title: 'Ser constante en la oración, el entrenamiento y el descanso', department: 'spiritual' },
-    { title: 'Correr el medio maratón de trail', department: 'physical' },
+    { title: 'Correr el medio maratón de trail', department: 'health' },
     { title: 'Abrir una oferta sencilla de acompañamiento para fundadores primerizos', department: 'business' },
-    { title: 'Organizar doce cenas con vecinos', department: 'impact' },
+    { title: 'Organizar doce cenas con vecinos', department: 'friends' },
   ],
   quarterly: [
     { quarter: 'T1', title: 'Armar el ritmo de la mañana y una base de entrenamiento' },
@@ -138,16 +153,21 @@ const ES: SampleCopy = {
   weekly: ['Entrenar cuatro veces', 'Llamar a mi familia', 'Planear la semana el domingo en la noche'],
   daily: ['Oración de la mañana', 'Entrenar o caminar', 'Comer de verdad sin el celular', 'Escribir tres líneas en el diario'],
   habits: [
-    { name: 'Levantarme con la alarma', frequency: 'daily', target: 90, department: 'physical' },
+    { name: 'Levantarme con la alarma', frequency: 'daily', target: 90, department: 'health' },
     { name: 'Tiempo a solas', frequency: 'daily', target: 100, department: 'spiritual' },
-    { name: 'Entrenar', frequency: 'daily', target: 80, department: 'physical' },
-    { name: 'Diario', frequency: 'daily', target: 90, department: 'emotional' },
-    { name: 'Leer 20 minutos', frequency: 'daily', target: 85, department: 'mental' },
-    { name: 'Celular abajo en la cena', frequency: 'daily', target: 80, department: 'emotional' },
+    { name: 'Entrenar', frequency: 'daily', target: 80, department: 'health' },
+    { name: 'Diario', frequency: 'daily', target: 90, department: 'growth' },
+    { name: 'Leer 20 minutos', frequency: 'daily', target: 85, department: 'growth' },
+    { name: 'Celular abajo en la cena', frequency: 'daily', target: 80, department: 'environment' },
     { name: 'Planear el día siguiente', frequency: 'daily', target: 85, department: 'business' },
-    { name: 'Animar a alguien', frequency: 'daily', target: 75, department: 'impact' },
-    { name: 'Llamar a mi familia', frequency: 'weekly', target: 90, department: 'emotional' },
+    { name: 'Animar a alguien', frequency: 'daily', target: 75, department: 'friends' },
+    { name: 'Llamar a mi familia', frequency: 'weekly', target: 90, department: 'family' },
     { name: 'Descanso del día de reposo', frequency: 'weekly', target: 80, department: 'spiritual' },
+    { name: 'Noche sin prisa', frequency: 'weekly', target: 80, department: 'partner' },
+    { name: 'Compartir una comida con una amistad', frequency: 'weekly', target: 75, department: 'friends' },
+    { name: 'Una noche libre', frequency: 'weekly', target: 70, department: 'fun' },
+    { name: 'Revisar la semana', frequency: 'weekly', target: 85, department: 'money' },
+    { name: 'Ordenar los espacios compartidos', frequency: 'weekly', target: 80, department: 'environment' },
   ],
   boundaries: ['Nada de proyectos nuevos antes de que la oferta actual esté firme', 'Ninguna junta sin propósito', 'Las noches son para descansar y para la gente'],
   affirmations: [
@@ -171,7 +191,8 @@ const ES: SampleCopy = {
     { title: 'El año empieza en la mañana', body: 'Quiero que 2027 se sienta sin prisa y con valor. Hoy guardé la hora quieta y entrené antes de que el día se pusiera ruidoso.' },
     { title: 'Un sí más pequeño', body: 'Le dije que no a una idea brillante. El límite se sintió como alivio.' },
   ],
-  quarterlyHabits: ['Tomar una mañana en silencio cada trimestre', 'Escribirle una carta a alguien que me formó', 'Revisar los seis departamentos con mi grupo'],
+  quarterlyHabits: ['Tomar una mañana en silencio cada trimestre', 'Escribirle una carta a alguien que me formó', 'Revisar la Rueda de la vida con mi grupo'],
+  wheelScores: { spiritual: 7, health: 8, family: 7, partner: 5, friends: 7, business: 6, money: 6, growth: 7, fun: 5, environment: 6 },
 }
 
 function goals(prefix: string, titles: string[], department?: string) {
@@ -190,7 +211,7 @@ export function createSampleState(lang: Lang, planYear = 2027): PlannerState {
 
   return {
     schemaVersion: 1,
-    title: lang === 'es' ? `Masterplan ${planYear}` : `${planYear} Masterplan`,
+    title: lang === 'es' ? `Inventario de tu vida ${planYear}` : `Inventory of Your Life ${planYear}`,
     owner: s.owner,
     planYear,
     language: lang,
@@ -231,6 +252,7 @@ export function createSampleState(lang: Lang, planYear = 2027): PlannerState {
     },
     previousWins: { year: planYear - 1, items: s.wins },
     feelings: s.feelings,
+    wheelScores: s.wheelScores,
     habitLog: {},
     planLog: {},
     checkIns: {},

@@ -12,18 +12,63 @@ import { DEPT_IDS } from './types'
 
 const DEPT_ALIASES: Record<string, DeptId> = {
   spiritual: 'spiritual',
+  spirituality: 'spiritual',
   espiritual: 'spiritual',
-  mental: 'mental',
-  physical: 'physical',
-  fisico: 'physical',
-  físico: 'physical',
-  emotional: 'emotional',
-  emocional: 'emotional',
+  espiritualidad: 'spiritual',
+  emotional: 'spiritual',
+  emocional: 'spiritual',
+  health: 'health',
+  'health/fitness': 'health',
+  fitness: 'health',
+  physical: 'health',
+  fisico: 'health',
+  físico: 'health',
+  'salud y ejercicio': 'health',
+  family: 'family',
+  'family/children/parenting': 'family',
+  familia: 'family',
+  'familia e hijos': 'family',
+  partner: 'partner',
+  'partner/spouse': 'partner',
+  spouse: 'partner',
+  pareja: 'partner',
+  love: 'partner',
+  amor: 'partner',
+  relationship: 'partner',
+  marriage: 'partner',
+  friends: 'friends',
+  'friends/community': 'friends',
+  'friends & community': 'friends',
+  'amigos y comunidad': 'friends',
+  community: 'friends',
+  impact: 'friends',
+  impacto: 'friends',
   business: 'business',
-  'business/money': 'business',
+  'career/business': 'business',
+  'business & career': 'business',
+  career: 'business',
   negocio: 'business',
-  impact: 'impact',
-  impacto: 'impact',
+  'carrera y negocio': 'business',
+  'negocio y carrera': 'business',
+  money: 'money',
+  'money/finances': 'money',
+  finances: 'money',
+  'business/money': 'money',
+  'dinero y finanzas': 'money',
+  growth: 'growth',
+  'growth/learning': 'growth',
+  learning: 'growth',
+  mental: 'growth',
+  'crecimiento y aprendizaje': 'growth',
+  fun: 'fun',
+  diversion: 'fun',
+  diversión: 'fun',
+  'fun & adventure': 'fun',
+  environment: 'environment',
+  'environment/location': 'environment',
+  location: 'environment',
+  home: 'environment',
+  'entorno y hogar': 'environment',
 }
 
 function asRecord(value: unknown): Record<string, unknown> | null {
@@ -51,7 +96,7 @@ function asStringArray(value: unknown): string[] {
     .filter(Boolean)
 }
 
-function deptId(value: unknown, fallback: DeptId = 'mental'): DeptId {
+function deptId(value: unknown, fallback: DeptId = 'growth'): DeptId {
   const key = asString(value).trim().toLowerCase()
   return DEPT_ALIASES[key] ?? fallback
 }
@@ -109,12 +154,17 @@ function habitFrequency(value: unknown): Habit['frequency'] {
 
 function guessDepartment(name: string): DeptId {
   const n = name.toLowerCase()
-  if (/(pray|bible|church|quiet|sabbath|faith|oración|iglesia|dios|reposo)/.test(n)) return 'spiritual'
-  if (/(read|book|mind|leer|libro|mente)/.test(n)) return 'mental'
-  if (/(train|workout|run|eat|sleep|wake|basket|entren|correr|comer|dorm|levant)/.test(n)) return 'physical'
-  if (/(journal|date|phone|family|call|diario|cita|celular|familia)/.test(n)) return 'emotional'
-  if (/(review|commit|business|plan|revis|negocio)/.test(n)) return 'business'
-  return 'impact'
+  if (/(pray|bible|church|quiet|sabbath|faith|forgive|oración|iglesia|dios|reposo)/.test(n)) return 'spiritual'
+  if (/(train|workout|run|eat|sleep|wake|basket|entren|correr|comer|dorm|levant|salud)/.test(n)) return 'health'
+  if (/(family|parent|child|familia|padre|hijo)/.test(n)) return 'family'
+  if (/(date|wife|partner|spouse|cita|esposa|pareja)/.test(n)) return 'partner'
+  if (/(friend|community|amigo|comunidad)/.test(n)) return 'friends'
+  if (/(money|financ|budget|dinero|finanz)/.test(n)) return 'money'
+  if (/(read|book|learn|journal|mind|leer|libro|diario|mente)/.test(n)) return 'growth'
+  if (/(adventure|trip|fun|aventur|viaje|divers)/.test(n)) return 'fun'
+  if (/(home|house|room|entorno|hogar|casa)/.test(n)) return 'environment'
+  if (/(review|commit|business|plan|career|revis|negocio|carrera)/.test(n)) return 'business'
+  return 'growth'
 }
 
 function habitsFrom(value: unknown): Habit[] {
@@ -141,18 +191,14 @@ function habitsFrom(value: unknown): Habit[] {
 
 function departmentsFrom(value: unknown): PlannerState['departments'] {
   const incoming = Array.isArray(value) ? value : []
-  const byId = new Map<DeptId, PlannerState['departments'][number]>()
+  const byId = new Map<DeptId, PlannerState['departments'][number]['goals']>()
   incoming.forEach((item) => {
     const rec = asRecord(item)
     if (!rec) return
     const id = deptId(rec.id || rec.name)
-    byId.set(id, {
-      id,
-      name: asString(rec.name, id),
-      goals: goalItems(rec.goals, `d-${id}`),
-    })
+    byId.set(id, [...(byId.get(id) ?? []), ...goalItems(rec.goals, `d-${id}`)])
   })
-  return DEPT_IDS.map((id) => byId.get(id) ?? { id, name: id, goals: [] })
+  return DEPT_IDS.map((id) => ({ id, name: id, goals: byId.get(id) ?? [] }))
 }
 
 function feelingsFrom(value: unknown, lang: Lang): string[] {
@@ -197,7 +243,7 @@ export function normalizeImport(raw: unknown, language: Lang = 'en'): PlannerSta
 
   const state: PlannerState = {
     schemaVersion: 1,
-    title: asString(rec.title, `${planYear} Masterplan`),
+    title: asString(rec.title, lang === 'es' ? `Inventario de tu vida ${planYear}` : `Inventory of Your Life ${planYear}`),
     owner: owner || (lang === 'es' ? 'Amigo' : 'Friend'),
     planYear: asNumber(rec.planYear, 0) && rec.schemaVersion === 1 ? asNumber(rec.planYear, 2027) : planYear,
     language: lang,
@@ -267,6 +313,7 @@ export function normalizeImport(raw: unknown, language: Lang = 'en'): PlannerSta
       items: previous ? asStringArray(previous.items) : [],
     },
     feelings: feelingsFrom(rec.feelings, lang),
+    wheelScores: {},
     habitLog: asRecord(rec.habitLog) ? (rec.habitLog as PlannerState['habitLog']) : {},
     planLog: asRecord(rec.planLog) ? (rec.planLog as PlannerState['planLog']) : {},
     checkIns: asRecord(rec.checkIns) ? (rec.checkIns as PlannerState['checkIns']) : {},
@@ -295,7 +342,20 @@ export function normalizeImport(raw: unknown, language: Lang = 'en'): PlannerSta
   if (rec.schemaVersion !== 1) state.planYear = 2027
   state.wordOfTheYear.year = state.planYear
 
-  return seedHistory(state)
+  return seedHistory(ensureWheel(state, rec.wheelScores))
+}
+
+export function ensureWheel(state: PlannerState, incoming?: unknown): PlannerState {
+  const departments = departmentsFrom(state.departments)
+  const habits = state.habits.map((habit) => ({ ...habit, department: deptId(habit.department) }))
+  const source = asRecord(incoming) ?? asRecord(state.wheelScores) ?? {}
+  const wheelScores: PlannerState['wheelScores'] = {}
+  Object.entries(source).forEach(([key, raw]) => {
+    if (typeof raw !== 'number' || !Number.isFinite(raw)) return
+    const id = deptId(key)
+    if (wheelScores[id] == null) wheelScores[id] = Math.max(1, Math.min(10, Math.round(raw)))
+  })
+  return { ...state, departments, habits, wheelScores }
 }
 
 export function exportState(state: PlannerState): string {
@@ -307,7 +367,7 @@ export function downloadJson(state: PlannerState): void {
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
-  a.download = `masterplan-${state.planYear}.json`
+  a.download = `inventory-of-your-life-${state.planYear}.json`
   a.click()
   URL.revokeObjectURL(url)
 }

@@ -1,6 +1,6 @@
-# 2027 Masterplan
+# Inventory of Your Life
 
-A bilingual life planner (English and Mexican Spanish) for goals, habits, vision, journal, and a monthly review. Everything stays in the browser.
+A bilingual 2027 life planner (English and Mexican Spanish) for goals, habits, vision, journal, and a monthly review. The Spanish name is Inventario de tu vida. Everything stays in the browser.
 
 ## Run
 

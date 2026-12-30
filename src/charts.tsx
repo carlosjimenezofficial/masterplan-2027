@@ -1,6 +1,16 @@
 import { useMemo } from 'react'
 import type { DeptId } from './types'
 
+function radarLabelLines(label: string): string[] {
+  if (label.includes('/')) return label.split('/')
+  if (label.length > 16 && label.includes(' ')) {
+    const parts = label.split(' ')
+    const mid = Math.ceil(parts.length / 2)
+    return [parts.slice(0, mid).join(' '), parts.slice(mid).join(' ')]
+  }
+  return [label]
+}
+
 const GOLD = '#C9A227'
 const INK = '#1C1915'
 const SAND = '#E7D7BE'
@@ -35,10 +45,10 @@ export function RadarChart({
 }: {
   axes: { id: DeptId; label: string; value: number }[]
 }) {
-  const size = 320
+  const size = 440
   const cx = size / 2
-  const cy = size / 2 + 4
-  const radius = 86
+  const cy = size / 2 + 2
+  const radius = 112
   const points = axes.map((axis, i) => {
     const angle = -Math.PI / 2 + (i * 2 * Math.PI) / axes.length
     const r = radius * (axis.value / 100)
@@ -47,8 +57,8 @@ export function RadarChart({
       angle,
       x: cx + Math.cos(angle) * r,
       y: cy + Math.sin(angle) * r,
-      lx: cx + Math.cos(angle) * (radius + 36),
-      ly: cy + Math.sin(angle) * (radius + 36),
+      lx: cx + Math.cos(angle) * (radius + 52),
+      ly: cy + Math.sin(angle) * (radius + 52),
     }
   })
   const rings = [0.25, 0.5, 0.75, 1]
@@ -72,14 +82,28 @@ export function RadarChart({
         <line key={p.id} x1={cx} y1={cy} x2={cx + Math.cos(p.angle) * radius} y2={cy + Math.sin(p.angle) * radius} className="radar-axis" />
       ))}
       <polygon points={polygon} className="radar-fill" />
-      {points.map((p) => (
-        <g key={`${p.id}-label`}>
-          <circle cx={p.x} cy={p.y} r="3.5" fill={GOLD} />
-          <text x={p.lx} y={p.ly} textAnchor="middle" dominantBaseline="middle" className="radar-text">
-            {p.label}
-          </text>
-        </g>
-      ))}
+      {points.map((p) => {
+        const lines = radarLabelLines(p.label)
+        const anchor = Math.cos(p.angle) > 0.35 ? 'start' : Math.cos(p.angle) < -0.35 ? 'end' : 'middle'
+        return (
+          <g key={`${p.id}-label`}>
+            <circle cx={p.x} cy={p.y} r="3.5" fill={GOLD} />
+            <text
+              x={p.lx}
+              y={p.ly}
+              textAnchor={anchor}
+              dominantBaseline="middle"
+              className="radar-text"
+            >
+              {lines.map((line, index) => (
+                <tspan key={line} x={p.lx} dy={index === 0 ? (lines.length > 1 ? -6 : 0) : 12}>
+                  {line}
+                </tspan>
+              ))}
+            </text>
+          </g>
+        )
+      })}
     </svg>
   )
 }

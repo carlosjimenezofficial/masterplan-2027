@@ -67,21 +67,26 @@ export function energyAverage(state: PlannerState): number {
   return Math.round((values.reduce((a, b) => a + b, 0) / values.length) * 10)
 }
 
-export function departmentScores(state: PlannerState): { id: DeptId; value: number }[] {
+export function departmentScores(state: PlannerState): { id: DeptId; value: number; score: number }[] {
   return DEPT_IDS.map((id) => {
+    const stored = state.wheelScores?.[id]
+    if (typeof stored === 'number' && Number.isFinite(stored)) {
+      const score = Math.max(1, Math.min(10, Math.round(stored)))
+      return { id, score, value: score * 10 }
+    }
     const habits = state.habits.filter((h) => h.department === id)
     const goals = [
       ...(state.departments.find((d) => d.id === id)?.goals ?? []),
       ...state.yearlyGoals.filter((g) => g.department === id),
     ]
+    if (!habits.length && !goals.length) return { id, score: 6, value: 60 }
     const habitScore = habits.length
       ? habits.reduce((sum, h) => sum + habitConsistency(state, h.id), 0) / habits.length
       : 0
     const goalScore = goals.length ? (goals.filter((g) => g.done).length / goals.length) * 100 : 0
-    const value = habits.length || goals.length
-      ? Math.round(habitScore * 0.7 + goalScore * 0.3 + (habits.length ? 8 : 0))
-      : 42
-    return { id, value: Math.max(12, Math.min(100, value)) }
+    const value = Math.round(habitScore * 0.7 + goalScore * 0.3 + (habits.length ? 8 : 0))
+    const clamped = Math.max(10, Math.min(100, value))
+    return { id, score: Math.max(1, Math.min(10, Math.round(clamped / 10))), value: clamped }
   })
 }
 
@@ -92,15 +97,23 @@ export function identityPercent(state: PlannerState): number {
 
 export function departmentWeekSeries(state: PlannerState): { date: string; values: Record<DeptId, number> }[] {
   return lastNDates(7).map((date) => {
+    const window = lastNDates(7, date)
     const values = {} as Record<DeptId, number>
     DEPT_IDS.forEach((id) => {
       const habits = state.habits.filter((h) => h.department === id)
       if (!habits.length) {
-        values[id] = dayHabitRate(state, date)
+        values[id] = 0
         return
       }
-      const done = habits.filter((h) => state.habitLog[date]?.[h.id]).length
-      values[id] = Math.round((done / habits.length) * 100)
+      let done = 0
+      let total = 0
+      window.forEach((day) => {
+        habits.forEach((habit) => {
+          total += 1
+          if (state.habitLog[day]?.[habit.id]) done += 1
+        })
+      })
+      values[id] = total ? Math.round((done / total) * 100) : 0
     })
     return { date, values }
   })

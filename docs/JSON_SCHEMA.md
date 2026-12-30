@@ -1,9 +1,9 @@
-# 2027 Masterplan JSON schema
+# Inventory of Your Life JSON schema
 
 The app stores one plan in the browser (`localStorage` key `masterplan-2027-v1`). Import accepts two shapes:
 
 1. **Legacy inventory** — the shape used by a yearly life-plan export (departments, habits, vision, and related lists).
-2. **Masterplan export** — a superset with `schemaVersion: 1` plus the live tracker fields the app writes.
+2. **Inventory export** — a superset with `schemaVersion: 1` plus the live tracker fields the app writes.
 
 No account or server is involved. Export downloads the current plan as JSON. Import replaces the plan in this browser.
 
@@ -13,7 +13,7 @@ The public template never ships a private inventory. A generic sample persona is
 
 - New plans and Quick start open on **2027**.
 - A legacy inventory import also opens on **2027**, even if the file describes an earlier plan year. The year is editable in Settings.
-- A Masterplan export (`schemaVersion: 1`) keeps the `planYear` stored in the file.
+- An Inventory export (`schemaVersion: 1`) keeps the `planYear` stored in the file.
 
 ## Money
 
@@ -45,7 +45,7 @@ The app never displays currency amounts. Imported text is shown with currency fi
   },
   "departments": [
     {
-      "id": "spiritual | mental | physical | emotional | business | impact",
+      "id": "spiritual | health | family | partner | friends | business | money | growth | fun | environment",
       "name": "string",
       "goals": ["string"]
     }
@@ -86,13 +86,13 @@ The app never displays currency amounts. Imported text is shown with currency fi
 }
 ```
 
-Department ids are stable English keys. Display names are translated in the UI. `business/money` is read as `business`.
+Department ids are stable English keys for the Wheel of Life. Display names are translated in the UI. Older six-department files still load: `physical` maps to `health`, `mental` maps to `growth`, `emotional` maps to `spiritual`, and `impact` maps to `friends`. Categories missing from an older file open with empty goals.
 
 Goal lists may be strings or objects with `title`. Habit `frequency: null` becomes `flexible`.
 
 If the file has no habit history, the app seeds the last 14 days so charts are not empty. Settings can reset that seeded history.
 
-## Masterplan export (superset)
+## Inventory export (superset)
 
 Everything above, plus:
 
@@ -103,6 +103,7 @@ Everything above, plus:
 | `language` | `"en"` \| `"es"` | UI language |
 | `persona` | `"sample"` \| `"custom"` \| `"imported"` | Sample plans can switch language |
 | `feelings` | string[] | Words for the year wheel |
+| `wheelScores` | `{ [departmentId]: number }` | Self-rating from 1 to 10 for each Wheel of Life area |
 | `visionImages` | `{ id, board, src, caption }[]` | `src` is an https URL or a local `data:image` URL |
 | `habitLog` | `{ [date]: { [habitId]: boolean } }` | Dates are `YYYY-MM-DD` |
 | `planLog` | `{ [date]: { [itemId]: boolean } }` | Daily non-negotiable checks |

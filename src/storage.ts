@@ -1,3 +1,4 @@
+import { ensureWheel } from './importExport'
 import { STORAGE_KEY, type PlannerState } from './types'
 
 export function loadState(): PlannerState | null {
@@ -6,7 +7,7 @@ export function loadState(): PlannerState | null {
     if (!raw) return null
     const parsed = JSON.parse(raw) as PlannerState
     if (!parsed || parsed.schemaVersion !== 1 || !parsed.owner) return null
-    return parsed
+    return ensureWheel(parsed)
   } catch {
     return null
   }

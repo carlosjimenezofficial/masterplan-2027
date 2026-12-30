@@ -1,11 +1,12 @@
 {
-  "name": "2027 Masterplan",
+  "name": "Inventory of Your Life",
   "schemaVersion": 1,
   "storage": "localStorage only",
   "defaultPlanYear": 2027,
   "accepts": ["legacy inventory", "masterplan export"],
   "requiredForImport": ["departments or habits or yearlyGoals or wordOfTheYear"],
-  "departmentIds": ["spiritual", "mental", "physical", "emotional", "business", "impact"],
+  "departmentIds": ["spiritual", "health", "family", "partner", "friends", "business", "money", "growth", "fun", "environment"],
+  "wheelScores": "1 to 10 for each department id",
   "exportFields": [
     "schemaVersion",
     "title",
@@ -29,6 +30,7 @@
     "accountability",
     "previousWins",
     "feelings",
+    "wheelScores",
     "habitLog",
     "planLog",
     "checkIns",

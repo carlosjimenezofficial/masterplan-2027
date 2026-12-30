@@ -34,7 +34,10 @@ export function Intro({ lang, onDone }: { lang: Lang; onDone: () => void }) {
       <div className="intro-badge">
         <span>{c.badgeTop}</span>
         <strong>{c.badgeYear}</strong>
-        <em>{c.badgeBottom}</em>
+        <em>
+          <span>{c.badgeBottom}</span>
+          <span>{c.badgeRest}</span>
+        </em>
       </div>
     </div>
   )

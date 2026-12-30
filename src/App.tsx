@@ -4,6 +4,7 @@ import { claudeUrl, monthlyReviewPrompt } from './claude'
 import { firstName, formatLongDate, greetingPeriod, isoDate, monthMatrix, uid, weekdayShort, weeksOfYear } from './dates'
 import { t } from './i18n'
 import { downloadJson, normalizeImport } from './importExport'
+import { CardTitle, InfoTip } from './InfoTip'
 import { Intro } from './Intro'
 import { Onboarding } from './Onboarding'
 import { displayText, safeImageSrc } from './privacy'
@@ -28,7 +29,7 @@ import type { Lang, PlannerState, TabId } from './types'
 import { DEPT_IDS } from './types'
 
 const TABS: TabId[] = ['overview', 'week', 'habits', 'goals', 'journal']
-const LINE_COLORS = ['#C9A227', '#8C6A3D', '#C9844A', '#6E7F62', '#7A5C6E', '#4F5D73']
+const LINE_COLORS = ['#C9A227', '#8C6A3D', '#C9844A', '#6E7F62', '#7A5C6E', '#4F5D73', '#A65D4E', '#3F6F78', '#8A5A44', '#6B5B8C', '#C46B4A']
 
 function greeting(lang: Lang, owner: string) {
   const c = t(lang)
@@ -50,6 +51,10 @@ export default function App() {
   const [timer, setTimer] = useState(25 * 60)
   const [running, setRunning] = useState(false)
   const [activeFeelings, setActiveFeelings] = useState<string[]>([])
+
+  useEffect(() => {
+    document.title = t(lang).appName
+  }, [lang])
 
   useEffect(() => {
     const saved = loadState()
@@ -258,7 +263,7 @@ function Overview({
           <p>{displayText(affirmation)}</p>
         </div>
         <div className="card">
-          <p className="kicker">{c.wordOfYear}</p>
+          <CardTitle label={c.wordOfYear} info={c.info.wordMisogi} infoLabel={c.infoLabel} />
           <h2>{displayText(state.wordOfTheYear.word)}</h2>
           <p className="muted">{displayText(state.wordOfTheYear.theme)}</p>
           <p className="kicker" style={{ marginTop: 12 }}>{c.misogi}</p>
@@ -268,7 +273,7 @@ function Overview({
 
       <div className="overview-main">
         <section className="card">
-          <p className="kicker">{c.todayPlan}</p>
+          <CardTitle label={c.todayPlan} info={c.info.todayPlan} infoLabel={c.infoLabel} />
           <ul className="check-list">
             {state.dailyNonNegotiables.map((item) => {
               const on = Boolean(state.planLog[today]?.[item.id])
@@ -286,11 +291,11 @@ function Overview({
           </ul>
         </section>
         <section className="card">
-          <p className="kicker">{c.dailyProgress}</p>
+          <CardTitle label={c.dailyProgress} info={c.info.dailyProgress} infoLabel={c.infoLabel} />
           <ProgressRing value={progress} label={c.progressOf} />
         </section>
         <section className="card timer">
-          <p className="kicker">{c.focusMode}</p>
+          <CardTitle label={c.focusMode} info={c.info.focus} infoLabel={c.infoLabel} />
           <div className="timer-face">{mm}:{ss}</div>
           <p className="muted small">{c.focusHint}</p>
           <div className="row-actions">
@@ -305,7 +310,7 @@ function Overview({
 
       <div className="grid-2">
         <section className="card">
-          <p className="kicker">{c.habitTracker}</p>
+          <CardTitle label={c.habitTracker} info={c.info.habitTracker} infoLabel={c.infoLabel} />
           <h3 style={{ textTransform: 'capitalize' }}>{c.months[now.getMonth()]} {now.getFullYear()}</h3>
           <div className="dow">{c.dow.map((d, i) => <span key={`${d}-${i}`}>{d}</span>)}</div>
           <div className="cal-grid">
@@ -320,8 +325,28 @@ function Overview({
           </div>
         </section>
         <section className="card">
-          <p className="kicker">{state.planYear} {c.lifeBalance}</p>
+          <CardTitle label={c.lifeBalance} info={c.info.wheel} infoLabel={c.infoLabel} />
           <RadarChart axes={scores.map((s) => ({ ...s, label: c.departments[s.id] }))} />
+          <p className="muted small">{c.wheelHint}</p>
+          <div className="wheel-scores">
+            {scores.map((score) => (
+              <label key={score.id}>
+                <span>{c.departments[score.id]}</span>
+                <input
+                  type="range"
+                  min={1}
+                  max={10}
+                  value={score.score}
+                  aria-label={`${c.wheelScore} ${c.departments[score.id]}`}
+                  onChange={(event) => patch((cur) => ({
+                    ...cur,
+                    wheelScores: { ...cur.wheelScores, [score.id]: Number(event.target.value) },
+                  }))}
+                />
+                <b>{score.score}</b>
+              </label>
+            ))}
+          </div>
         </section>
       </div>
 
@@ -358,14 +383,14 @@ function VisionBoard({ state, lang, patch }: { state: PlannerState; lang: Lang; 
     <section className="card">
       <div className="section-title">
         <div>
-          <p className="kicker">{c.visionBoard}</p>
+          <CardTitle label={c.visionBoard} info={c.info.vision} infoLabel={c.infoLabel} />
           <h2>{lang === 'es' ? 'Identidad y entornos' : 'Identity & Environments'}</h2>
         </div>
       </div>
       <p className="muted">{c.visionLead}</p>
       <div className="vision-grid">
-        {tiles.map((tile) => (
-          <article className="vision-tile" key={tile.id}>
+        {tiles.map((tile, index) => (
+          <article className={`vision-tile ${tile.src && safeImageSrc(tile.src) ? 'has-image' : `tone-${index % 4}`}`} key={tile.id}>
             {tile.src && safeImageSrc(tile.src) ? <img src={tile.src} alt="" /> : null}
             <div>
               <strong>{displayText(tile.caption || tile.board)}</strong>
@@ -409,7 +434,7 @@ function WeekView({ state, lang, patch }: { state: PlannerState; lang: Lang; pat
 
   return (
     <div className="stack">
-      <div className="section-title"><h2>{c.thisWeek}</h2><span className="muted">{formatLongDate(isoDate(), lang)}</span></div>
+      <div className="section-title"><h2 className="title-with-info">{c.thisWeek}<InfoTip text={c.info.week} label={`${c.infoLabel}: ${c.thisWeek}`} /></h2><span className="muted">{formatLongDate(isoDate(), lang)}</span></div>
       <div className="grid-3">
         <section className="card">
           <p className="kicker">{c.weekMomentum}</p>
@@ -433,11 +458,11 @@ function WeekView({ state, lang, patch }: { state: PlannerState; lang: Lang; pat
           labels={labels}
           series={[
             { label: 'all', color: LINE_COLORS[0], values: series.map((d) => d.value) },
-            ...DEPT_IDS.map((id, i) => ({ label: id, color: LINE_COLORS[i + 1] ?? LINE_COLORS[0], values: dept.map((d) => d.values[id]) })),
+            ...DEPT_IDS.map((id, i) => ({ label: id, color: LINE_COLORS[i + 1] ?? '#A65D4E', values: dept.map((d) => d.values[id]) })),
           ]}
         />
         <div className="legend">
-          {DEPT_IDS.map((id, i) => <span key={id}><b style={{ background: LINE_COLORS[i + 1] }} />{c.departments[id]}</span>)}
+          {DEPT_IDS.map((id, i) => <span key={id}><b style={{ background: LINE_COLORS[i + 1] ?? '#A65D4E' }} />{c.departments[id]}</span>)}
         </div>
       </section>
       <div className="grid-2">
@@ -475,7 +500,7 @@ function HabitsView({ state, lang, today, patch }: { state: PlannerState; lang: 
   const series = fortnightSeries(state)
   return (
     <div className="stack">
-      <div className="section-title"><h2>{c.habitsTitle}</h2><span className="muted">{c.last14}</span></div>
+      <div className="section-title"><h2 className="title-with-info">{c.habitsTitle}<InfoTip text={c.info.habits} label={`${c.infoLabel}: ${c.habitsTitle}`} /></h2><span className="muted">{c.last14}</span></div>
       <section className="card">
         <LineChart labels={series.map((d) => d.date.slice(8))} series={[{ label: 'fortnight', color: '#C9A227', values: series.map((d) => d.value) }]} />
       </section>
@@ -493,7 +518,7 @@ function HabitsView({ state, lang, today, patch }: { state: PlannerState; lang: 
                 }))} />
                 <div>
                   <strong>{displayText(habit.shortName || habit.name)}</strong>
-                  <div className="muted small">{displayText(habit.name)} · {c.departments[habit.department]}</div>
+                  <div className="muted small">{c.departments[habit.department]}</div>
                 </div>
               </div>
               <span>{c.target} {habit.targetConsistencyPercent}%</span>
@@ -527,11 +552,11 @@ function GoalsView({
   return (
     <div className="stack">
       <div className="section-title">
-        <h2>{c.goalsTitle} {state.planYear}</h2>
+        <h2 className="title-with-info">{c.goalsTitle} {state.planYear}<InfoTip text={c.info.goals} label={`${c.infoLabel}: ${c.goalsTitle}`} /></h2>
         <span className="muted">{state.habits.length} {c.habitsCount} · {goalCount} {c.goalsCount}</span>
       </div>
       <div className="monthly-card">
-          <p className="kicker">{c.monthlyTitle}</p>
+          <CardTitle label={c.monthlyTitle} info={c.info.claude} infoLabel={c.infoLabel} />
         <p>{c.monthlyCopy}</p>
         <a className="pill-dark" href={claudeUrl(monthlyReviewPrompt(state))} target="_blank" rel="noreferrer">{c.startMonthly}</a>
       </div>
@@ -642,7 +667,7 @@ function JournalView({ state, lang, patch }: { state: PlannerState; lang: Lang; 
 
   return (
     <div className="stack">
-      <div className="section-title"><h2>{c.journalTitle}</h2></div>
+      <div className="section-title"><h2 className="title-with-info">{c.journalTitle}<InfoTip text={c.info.journal} label={`${c.infoLabel}: ${c.journalTitle}`} /></h2></div>
       <p className="muted">{c.journalLead}</p>
       <section className="card stack">
         <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={c.entryTitle} />
@@ -718,7 +743,7 @@ function Settings({
   return (
     <div className="modal-back" onClick={onClose}>
       <div className="modal wide" onClick={(e) => e.stopPropagation()}>
-        <h2>{c.settings}</h2>
+        <h2 className="title-with-info">{c.settings}<InfoTip text={c.info.importExport} label={`${c.infoLabel}: ${c.importExport}`} /></h2>
         <label>{c.yourName}<input value={state.owner} onChange={(e) => patch((cur) => ({ ...cur, owner: e.target.value, persona: cur.persona === 'sample' ? 'custom' : cur.persona }))} /></label>
         <label>{c.planYear}<input type="number" value={state.planYear} onChange={(e) => {
           const year = Number(e.target.value) || state.planYear
@@ -745,8 +770,10 @@ function Settings({
         <button type="button" className="pill" onClick={onResetHistory}>{c.resetHistory}</button>
         <button type="button" className="pill" onClick={onReplay}>{c.replayIntro}</button>
         <button type="button" className="pill" onClick={onClear}>{c.clearAll}</button>
-        <p className="muted small">{c.privacy} · <a href="/schema.json">{c.schemaLink}</a></p>
-        <button type="button" className="pill-dark" onClick={onClose}>{c.close}</button>
+        <div className="modal-foot">
+          <p className="muted small">{c.privacy} · <a href="/schema.json">{c.schemaLink}</a></p>
+          <button type="button" className="pill-dark" onClick={onClose}>{c.close}</button>
+        </div>
       </div>
     </div>
   )
