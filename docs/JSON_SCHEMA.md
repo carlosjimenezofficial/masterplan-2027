@@ -1,11 +1,11 @@
-# Inventory of Your Life JSON schema
+# Inventory of Your Life plan file format
 
-The app stores one plan in the browser (`localStorage` key `masterplan-2027-v1`). Import accepts two shapes:
+The app stores one plan in the browser (`localStorage` key `masterplan-2027-v1`). Load my plan accepts two shapes:
 
 1. **Legacy inventory** — the shape used by a yearly life-plan export (departments, habits, vision, and related lists).
 2. **Inventory export** — a superset with `schemaVersion: 1` plus the live tracker fields the app writes.
 
-No account or server is involved. Export downloads the current plan as JSON. Import replaces the plan in this browser.
+No account or server is involved. Save a backup of my plan downloads the current plan. Load my plan replaces the plan in this browser.
 
 The public template never ships a private inventory. A generic sample persona is used for Quick start.
 
@@ -132,6 +132,6 @@ Everything above, plus:
 
 ## Claude ritual
 
-Onboarding can open Claude with a guided goal-setting prompt. Ask Claude to return JSON in the export shape, then paste it into Import JSON.
+Onboarding can copy a guided goal-setting prompt for Claude. Ask Claude to return the plan in the export shape, then paste Claude's final answer into Load my plan. The loader strips markdown fences and extra text around the plan.
 
 The monthly routine button opens Claude with the current goals, habits, and recent completion stats.

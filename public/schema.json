@@ -51,5 +51,5 @@
     "goals": "[{ id, name, kind, targetAmount, currentAmount, dueDate }]",
     "gamePlan": "string"
   },
-  "docs": "/docs are in the repository at docs/JSON_SCHEMA.md"
+  "docs": "Plan file format notes live in the repository at docs/JSON_SCHEMA.md"
 }

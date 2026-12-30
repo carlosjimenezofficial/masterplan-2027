@@ -4,6 +4,9 @@ import { claudeUrl, monthlyReviewPrompt } from './claude'
 import { firstName, formatLongDate, greetingPeriod, isoDate, monthMatrix, uid, weekdayShort, weeksOfYear } from './dates'
 import { t } from './i18n'
 import { downloadJson, normalizeImport } from './importExport'
+import { decodeImportPayload, finishImportPayload, takeImportPayload } from './linkImport'
+import { parsePlanText } from './parsePlan'
+import { PlanLoad } from './PlanLoad'
 import { FinancesView } from './FinancesView'
 import { CardTitle, InfoTip } from './InfoTip'
 import { Intro } from './Intro'
@@ -58,13 +61,47 @@ export default function App() {
   }, [lang])
 
   useEffect(() => {
-    const saved = loadState()
-    if (saved) {
-      setState(saved)
-      setLang(saved.language)
-      setActiveFeelings(saved.feelings.slice(0, 4))
+    let cancelled = false
+
+    async function boot() {
+      const saved = loadState()
+      const payload = takeImportPayload()
+      if (payload) {
+        setIntro(false)
+        try {
+          const text = await decodeImportPayload(payload)
+          const next = normalizeImport(parsePlanText(text), saved?.language ?? 'en')
+          if (cancelled) return
+          const needsConfirm = Boolean(saved && saved.persona !== 'sample')
+          const accepted = !needsConfirm || window.confirm(t(saved?.language ?? next.language).confirmOverwrite)
+          if (!cancelled && accepted) {
+            finishImportPayload()
+            setState(next)
+            setLang(next.language)
+            setActiveFeelings(next.feelings.slice(0, 4))
+            setIntro(false)
+            setToast(t(next.language).importOk)
+            setBooted(true)
+            return
+          }
+        } catch {
+          if (!cancelled) setToast(t(saved?.language ?? 'en').importBad)
+        }
+        if (!cancelled) finishImportPayload()
+      }
+
+      if (!cancelled && saved) {
+        setState(saved)
+        setLang(saved.language)
+        setActiveFeelings(saved.feelings.slice(0, 4))
+      }
+      if (!cancelled) setBooted(true)
     }
-    setBooted(true)
+
+    void boot()
+    return () => {
+      cancelled = true
+    }
   }, [])
 
   useEffect(() => {
@@ -110,30 +147,40 @@ export default function App() {
 
   function importText(text: string) {
     try {
-      const parsed = JSON.parse(text) as unknown
-      const next = normalizeImport(parsed, lang)
+      const next = normalizeImport(parsePlanText(text), lang)
       commit(next)
       setActiveFeelings(next.feelings.slice(0, 4))
       setIntro(false)
+      setSettings(false)
       setToast(t(next.language).importOk)
     } catch {
       setToast(c.importBad)
     }
   }
 
-  if (!booted) return null
-  if (intro) return <Intro lang={lang} onDone={() => setIntro(false)} />
+  if (!booted) return toast ? <div className="toast">{toast}</div> : null
+  if (intro) {
+    return (
+      <>
+        <Intro lang={lang} onDone={() => setIntro(false)} />
+        {toast && <div className="toast">{toast}</div>}
+      </>
+    )
+  }
   if (!state) {
     return (
-      <Onboarding
-        lang={lang}
-        onLang={setLang}
-        onReady={(next) => {
-          commit(next)
-          setActiveFeelings(next.feelings.slice(0, 4))
-        }}
-        onImportText={importText}
-      />
+      <>
+        <Onboarding
+          lang={lang}
+          onLang={setLang}
+          onReady={(next) => {
+            commit(next)
+            setActiveFeelings(next.feelings.slice(0, 4))
+          }}
+          onImportText={importText}
+        />
+        {toast && <div className="toast">{toast}</div>}
+      </>
     )
   }
 
@@ -742,7 +789,6 @@ function Settings({
   toast: (message: string) => void
 }) {
   const c = t(lang)
-  const [paste, setPaste] = useState('')
   return (
     <div className="modal-back" onClick={onClose}>
       <div className="modal wide" onClick={(e) => e.stopPropagation()}>
@@ -758,25 +804,14 @@ function Settings({
             <button type="button" className={`lang ${lang === 'en' ? 'active' : ''}`} onClick={() => onLang('en')}>{c.english}</button>
             <button type="button" className={`lang ${lang === 'es' ? 'active' : ''}`} onClick={() => onLang('es')}>{c.spanish}</button>
           </div>
-          <p className="muted small">{c.importHint}</p>
-          <textarea value={paste} onChange={(e) => setPaste(e.target.value)} placeholder={c.pasteJson} />
-          <div className="two">
-            <button type="button" className="pill-dark" onClick={() => onImportText(paste)}>{c.importJson}</button>
-            <button type="button" className="pill" onClick={() => downloadJson(state)}>{c.exportJson}</button>
-          </div>
-          <label className="pill">{c.chooseFile}
-            <input type="file" accept="application/json,.json" hidden onChange={(e) => {
-              const file = e.target.files?.[0]
-              if (file) file.text().then(onImportText)
-            }} />
-          </label>
+          <PlanLoad lang={lang} onImportText={onImportText} showBackup onBackup={() => downloadJson(state)} />
           <p className="muted small">{c.resetHistoryHint}</p>
           <button type="button" className="pill" onClick={onResetHistory}>{c.resetHistory}</button>
           <button type="button" className="pill" onClick={onReplay}>{c.replayIntro}</button>
           <button type="button" className="pill" onClick={onClear}>{c.clearAll}</button>
         </div>
         <div className="modal-foot">
-          <p className="muted small">{c.privacy} · <a href="/schema.json">{c.schemaLink}</a></p>
+          <p className="muted small">{c.privacy}</p>
           <button type="button" className="pill-dark" onClick={onClose}>{c.close}</button>
         </div>
       </div>

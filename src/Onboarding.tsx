@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { claudeUrl, goalSettingPrompt } from './claude'
+import { ClaudeFlow } from './ClaudeFlow'
 import { uid } from './dates'
 import { t } from './i18n'
 import { safeImageSrc } from './privacy'
@@ -44,8 +44,8 @@ export function Onboarding({
   const [affirm, setAffirm] = useState('')
   const [images, setImages] = useState<VisionImage[]>([])
   const [url, setUrl] = useState('')
-  const [paste, setPaste] = useState('')
   const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
   const [cash, setCash] = useState('')
   const [owed, setOwed] = useState('')
   const [income, setIncome] = useState('')
@@ -214,27 +214,17 @@ export function Onboarding({
         </div>
 
         <hr style={{ border: 0, borderTop: '1px solid var(--line)' }} />
-        <div className="two">
-          <button type="button" className="pill" onClick={() => onReady(seedHistory(createSampleState(lang)))}>{c.quickStart}</button>
-          <a className="pill-dark" style={{ textAlign: 'center', textDecoration: 'none' }} href={claudeUrl(goalSettingPrompt(lang, 2027))} target="_blank" rel="noreferrer">{c.generateClaude}</a>
-        </div>
-        <p className="muted small">{c.generateHint}</p>
-        <label className="stack">
-          <span>{c.importExport}</span>
-          <textarea value={paste} onChange={(e) => setPaste(e.target.value)} placeholder={c.pasteJson} />
-        </label>
-        <div className="two">
-          <button type="button" className="pill" onClick={() => onImportText(paste)}>{c.importJson}</button>
-          <label className="pill" style={{ textAlign: 'center' }}>
-            {c.chooseFile}
-            <input type="file" accept="application/json,.json" hidden onChange={(e) => {
-              const file = e.target.files?.[0]
-              if (!file) return
-              file.text().then(onImportText)
-            }} />
-          </label>
-        </div>
-        <p className="muted small">{c.privacy} · <a href="/schema.json">{c.schemaLink}</a></p>
+        <button type="button" className="pill" onClick={() => onReady(seedHistory(createSampleState(lang)))}>{c.quickStart}</button>
+        <ClaudeFlow
+          lang={lang}
+          onImportText={onImportText}
+          onNotice={(message) => {
+            setNotice(message)
+            window.setTimeout(() => setNotice(''), 2400)
+          }}
+        />
+        {notice && <p className="muted small">{notice}</p>}
+        <p className="muted small">{c.privacy}</p>
       </div>
     </div>
   )

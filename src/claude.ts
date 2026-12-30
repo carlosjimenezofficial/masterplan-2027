@@ -20,7 +20,7 @@ Hazlo en este orden:
 5. Define no negociables diarios y hábitos con un porcentaje de constancia meta.
 6. Escribe declaraciones de identidad, límites, visión de vida / 5 años / 10 años, aventuras, grupo de rendición de cuentas y victorias del año anterior.
 
-Cuando terminemos, devuélveme SOLO un JSON válido, sin markdown, con esta forma:
+Cuando terminemos, devuélveme SOLO el plan final, sin otras palabras antes o después y sin markdown, con esta forma:
 {
   "schemaVersion": 1,
   "title": "Inventario de tu vida ${year}",
@@ -45,7 +45,7 @@ Cuando terminemos, devuélveme SOLO un JSON válido, sin markdown, con esta form
   "feelings": [""]
 }
 
-Al final, recuérdame pegar ese JSON en Inventario de tu vida con Importar JSON. Empieza preguntándome mi nombre.`
+Al final, recuérdame copiar tu respuesta final y pegarla en Inventario de tu vida con Cargar mi plan. Empieza preguntándome mi nombre.`
   }
 
   return `Please guide me through a goal-setting ritual for my ${year} Inventory of Your Life.
@@ -60,7 +60,7 @@ Walk me through this order:
 5. Define daily non-negotiables and habits with a target consistency percent.
 6. Write identity statements, boundaries, life / 5-year / 10-year vision, adventures, an accountability group, and previous wins.
 
-When we finish, return ONLY valid JSON, with no markdown, in this shape:
+When we finish, return ONLY the final plan, with no extra words before or after and no markdown, in this shape:
 {
   "schemaVersion": 1,
   "title": "Inventory of Your Life ${year}",
@@ -85,7 +85,7 @@ When we finish, return ONLY valid JSON, with no markdown, in this shape:
   "feelings": [""]
 }
 
-At the end, remind me to paste that JSON into Inventory of Your Life with Import JSON. Start by asking my name.`
+At the end, remind me to copy your final answer and paste it back into Inventory of Your Life with Load my plan. Start by asking my name.`
 }
 
 export function monthlyReviewPrompt(state: PlannerState): string {
@@ -162,5 +162,6 @@ Be concrete, warm, and brief. Start with a greeting and the first question.`
 }
 
 export function claudeUrl(prompt: string): string {
+  if (!prompt.trim()) return 'https://claude.ai/new'
   return `https://claude.ai/new?q=${encodeURIComponent(prompt)}`
 }
