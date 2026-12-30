@@ -8,6 +8,8 @@ import { createSampleState } from './sample'
 import { seedHistory } from './seed'
 import type { DeptId, Lang, PlannerState, VisionImage } from './types'
 import { DEPT_IDS } from './types'
+import { WheelScoreControl } from './WheelScoreControl'
+import type { WheelScoreValue } from './wheelScore'
 
 const emptyDepts = (): Record<DeptId, string> => ({
   spiritual: '',
@@ -68,6 +70,7 @@ export function Onboarding({
   const [income, setIncome] = useState(existing?.finances.income[0] ? String(existing.finances.income[0].amount) : '')
   const [expenses, setExpenses] = useState(existing?.finances.expenses[0] ? String(existing.finances.expenses[0].amount) : '')
   const [gamePlan, setGamePlan] = useState(existing?.finances.gamePlan ?? '')
+  const [wheelScores, setWheelScores] = useState<Partial<Record<DeptId, WheelScoreValue>>>(existing?.wheelScores ?? {})
 
   function addUrl() {
     const src = safeImageSrc(url)
@@ -134,6 +137,7 @@ export function Onboarding({
           }),
       })),
       habits: nextHabits,
+      wheelScores,
       identityAndAffirmations: affirm.split('\n').map((line) => line.trim()).filter(Boolean),
       visionImages: images.length ? images : sample.visionImages,
       journal: existing?.journal ?? [],
@@ -186,6 +190,13 @@ export function Onboarding({
               <label key={id} className="stack">
                 <span>{c.departments[id]}</span>
                 <textarea value={depts[id]} onChange={(e) => setDepts({ ...depts, [id]: e.target.value })} />
+                <WheelScoreControl
+                  lang={lang}
+                  id={id}
+                  label={`${c.wheelScore} ${c.departments[id]}`}
+                  value={wheelScores[id]}
+                  onChange={(value) => setWheelScores({ ...wheelScores, [id]: value })}
+                />
               </label>
             ))}
           </div>

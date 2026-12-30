@@ -172,7 +172,7 @@ export interface PlannerState {
     items: string[]
   }
   feelings: string[]
-  wheelScores: Partial<Record<DeptId, number>>
+  wheelScores: Partial<Record<DeptId, number | null>>
   habitLog: Record<string, Record<string, boolean>>
   planLog: Record<string, Record<string, boolean>>
   checkIns: Record<string, CheckIn>

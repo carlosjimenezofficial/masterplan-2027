@@ -2,13 +2,18 @@ import { useMemo } from 'react'
 import type { DeptId } from './types'
 
 function radarLabelLines(label: string): string[] {
-  if (label.includes('/')) return label.split('/')
-  if (label.length > 16 && label.includes(' ')) {
-    const parts = label.split(' ')
-    const mid = Math.ceil(parts.length / 2)
-    return [parts.slice(0, mid).join(' '), parts.slice(mid).join(' ')]
-  }
-  return [label]
+  const na = label.endsWith(' · N/A')
+  const base = na ? label.slice(0, -6) : label
+  const lines = base.includes('/')
+    ? base.split('/')
+    : base.length > 16 && base.includes(' ')
+      ? (() => {
+          const parts = base.split(' ')
+          const mid = Math.ceil(parts.length / 2)
+          return [parts.slice(0, mid).join(' '), parts.slice(mid).join(' ')]
+        })()
+      : [base]
+  return na ? [...lines, 'N/A'] : lines
 }
 
 const GOLD = '#C9A227'
@@ -43,7 +48,7 @@ export function ProgressRing({ value, label, display }: { value: number; label: 
 export function RadarChart({
   axes,
 }: {
-  axes: { id: DeptId; label: string; value: number }[]
+  axes: { id: DeptId; label: string; value: number; na?: boolean }[]
 }) {
   const size = 440
   const cx = size / 2
@@ -62,7 +67,8 @@ export function RadarChart({
     }
   })
   const rings = [0.25, 0.5, 0.75, 1]
-  const polygon = points.map((p) => `${p.x},${p.y}`).join(' ')
+  const scored = points.filter((p) => !p.na)
+  const polygon = (scored.length ? scored : points).map((p) => `${p.x},${p.y}`).join(' ')
 
   return (
     <svg viewBox={`0 0 ${size} ${size}`} className="radar" role="img">
@@ -87,7 +93,7 @@ export function RadarChart({
         const anchor = Math.cos(p.angle) > 0.35 ? 'start' : Math.cos(p.angle) < -0.35 ? 'end' : 'middle'
         return (
           <g key={`${p.id}-label`}>
-            <circle cx={p.x} cy={p.y} r="3.5" fill={GOLD} />
+            {p.na ? null : <circle cx={p.x} cy={p.y} r="3.5" fill={GOLD} />}
             <text
               x={p.lx}
               y={p.ly}

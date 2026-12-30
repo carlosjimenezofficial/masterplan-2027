@@ -10,6 +10,7 @@ import type {
   QuarterlyGoal,
 } from './types'
 import { DEPT_IDS } from './types'
+import { parseWheelScore } from './wheelScore'
 
 const DEPT_ALIASES: Record<string, DeptId> = {
   spiritual: 'spiritual',
@@ -353,9 +354,10 @@ export function ensureWheel(state: PlannerState, incoming?: unknown): PlannerSta
   const source = asRecord(incoming) ?? asRecord(state.wheelScores) ?? {}
   const wheelScores: PlannerState['wheelScores'] = {}
   Object.entries(source).forEach(([key, raw]) => {
-    if (typeof raw !== 'number' || !Number.isFinite(raw)) return
+    const parsed = parseWheelScore(raw)
+    if (parsed === undefined) return
     const id = deptId(key)
-    if (wheelScores[id] == null) wheelScores[id] = Math.max(1, Math.min(10, Math.round(raw)))
+    if (!(id in wheelScores)) wheelScores[id] = parsed
   })
   return { ...state, departments, habits, wheelScores }
 }
